@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "supachunk"
+version = "0.1.0.dev0"
+description = "Span-tracked RAG preprocessing: attach canonical-text spans, pages and sections to any splitter's chunks, then stitch retrieved chunks into labelled, budgeted context."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Jeff Vincent" }]
+keywords = ["rag", "chunking", "spans", "retrieval", "context", "llm"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Text Processing :: Indexing",
+  "Typing :: Typed",
+]
+# Zero required runtime dependencies (spec section 7, P0).
+dependencies = []
+
+[project.optional-dependencies]
+# Splitter adapters import these lazily; install the extra for the splitter you use.
+semchunk = ["semchunk"]
+chonkie = ["chonkie"]
+langchain = ["langchain-text-splitters"]
+
+[project.urls]
+Homepage = "https://github.com/jeff-vincent/span-aware-chunk-enhancer"
+Issues = "https://github.com/jeff-vincent/span-aware-chunk-enhancer/issues"
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov",
+  "hypothesis",
+  "ruff",
+  "mypy",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/supachunk"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+packages = ["supachunk"]
+mypy_path = "src"

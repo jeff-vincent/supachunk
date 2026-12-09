@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "description": "Golden vectors for deterministic chunk IDs. Populate when chunk_id() lands (M2); never edit existing vectors without bumping ID_SCHEMA_VERSION.",
+  "vectors": []
+}
