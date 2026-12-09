@@ -4,7 +4,7 @@ Spec sections 6 and 7 (P0). A chunk separates ``embed_text`` (what the embedder
 sees) from ``display_text`` (what goes into the LLM prompt), and carries its
 exact position in canonical text plus provenance. ``to_payload`` /
 ``from_payload`` round-trip through plain dicts, with documented mappings for
-Qdrant, pgvector and Chroma.
+Qdrant, pgvector, Chroma and MongoDB Atlas Vector Search.
 """
 
 from __future__ import annotations

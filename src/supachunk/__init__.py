@@ -28,7 +28,15 @@ from supachunk.errors import (
 )
 from supachunk.spans import Span
 from supachunk.stitch import Passage, Policy, ScoredChunk, stitch
-from supachunk.store import DocStore, DocStoreProtocol, SQLiteDocStore
+from supachunk.store import (
+    ChromaDocStore,
+    DocStore,
+    DocStoreProtocol,
+    MongoDocStore,
+    PgvectorDocStore,
+    QdrantDocStore,
+    SQLiteDocStore,
+)
 
 __version__ = "0.1.0.dev0"
 
@@ -50,7 +58,11 @@ __all__ = [
     "Span",
     "align",
     "AlignConfig",
-    # Stores
+    # Stores (colocated with your vector DB; memory for dev, SQLite standalone)
+    "PgvectorDocStore",
+    "MongoDocStore",
+    "QdrantDocStore",
+    "ChromaDocStore",
     "DocStore",
     "DocStoreProtocol",
     "SQLiteDocStore",

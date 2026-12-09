@@ -10,3 +10,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Project scaffold: package layout, typed API stubs, test structure, CI and
   PyPI release workflows.
+- Docusaurus documentation site under `website/`, deployed to GitHub Pages.

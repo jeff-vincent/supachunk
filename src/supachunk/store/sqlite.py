@@ -1,8 +1,10 @@
-"""SQLite-backed document store.
+"""Standalone SQLite document store (fallback).
 
-Uses only the standard library ``sqlite3`` module, keeping the zero-dependency
-guarantee. Spec section 11 leaves open whether this ships in core or as an
-extra; it currently ships in core.
+The preferred stores colocate documents with the chunks in your vector
+database (see :mod:`supachunk.store.pgvector`, ``qdrant``, ``chroma``). Use
+this one when that database cannot hold document blobs and you still need
+persistence. Uses only the standard library ``sqlite3`` module, keeping the
+zero-dependency guarantee.
 """
 
 from __future__ import annotations

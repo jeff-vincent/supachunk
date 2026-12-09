@@ -1,4 +1,4 @@
-"""In-memory document store."""
+"""In-memory document store, for development and tests."""
 
 from __future__ import annotations
 

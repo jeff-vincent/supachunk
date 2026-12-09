@@ -24,3 +24,9 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# Docs site (website/)
+node_modules/
+website/build/
+website/.docusaurus/
+npm-debug.log*

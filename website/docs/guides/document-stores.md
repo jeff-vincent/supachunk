@@ -1,0 +1,98 @@
+---
+id: document-stores
+title: Document stores
+sidebar_position: 6
+---
+
+# Document stores
+
+The document store holds, per `canonical_hash`: canonical text, the segment table and
+the boundary index. At query time, `stitch()` makes **one key-value fetch per involved
+document** — documents are immutable, so these fetches cache indefinitely.
+
+## Colocation: pass your own database
+
+The store is a three-method interface; where the bytes live is your choice. The primary
+implementations **colocate documents with your chunks**: you pass the database client
+you already use for the vector store at instantiation. supachunk never opens
+connections, which is also how the core keeps zero dependencies.
+
+```python
+from supachunk.store import (
+    MongoDocStore,  # collection beside your Atlas Vector Search collection
+    PgvectorDocStore,  # table beside your embeddings table
+    QdrantDocStore,  # side collection in the same Qdrant instance
+    ChromaDocStore,  # side collection in the same Chroma instance
+    DocStore,  # in-memory, dev/tests
+    SQLiteDocStore,  # standalone fallback
+)
+```
+
+### MongoDB
+
+```python
+db = MongoClient("mongodb+srv://...").get_database("rag")
+store = MongoDocStore(db, collection="supachunk_documents")
+```
+
+One MongoDB document per canonical document, `_id = canonical_hash`, unique index on
+`doc_id`. The most natural fit of all the backends — storing a document next to your
+vector collection is just what MongoDB does.
+
+### pgvector (Postgres)
+
+```python
+store = PgvectorDocStore(conn)  # any DB-API 2.0 connection
+```
+
+Creates (or expects) a `supachunk_documents` table: `canonical_hash` primary key,
+`doc_id` unique, text plus `jsonb` segments and boundaries. Same database, same
+backups, and `put()` can share a transaction with your embedding inserts.
+
+### Qdrant
+
+```python
+store = QdrantDocStore(client, collection="supachunk_documents")
+```
+
+Documents aren't vectors, so they live in a dedicated side collection — one point per
+`canonical_hash` with the document in the payload and a placeholder vector.
+
+### Chroma
+
+```python
+store = ChromaDocStore(client, collection="supachunk_documents")
+```
+
+Canonical text rides in Chroma's document field; segment table and boundary index are
+serialized to strings (Chroma metadata is scalar-only).
+
+### In-memory & SQLite
+
+```python
+store = DocStore()  # development and tests
+store = SQLiteDocStore("documents.db")  # standalone persistence (stdlib sqlite3)
+```
+
+Use SQLite only when your vector database can't reasonably hold document blobs and you
+still need persistence without another service.
+
+## Implementing your own
+
+Satisfy `DocStoreProtocol` — three methods — and `stitch()` will use it:
+
+```python
+class MyDocStore:
+    def put(self, doc_id: str, doc: CanonicalDocument) -> None: ...
+    def get(self, doc_id: str) -> CanonicalDocument: ...
+    def get_by_hash(self, canonical_hash: str) -> CanonicalDocument: ...
+```
+
+Contract: documents are immutable (re-putting the same hash is a no-op), missing keys
+raise `DocumentNotFoundError`, and lookups may be cached forever.
+
+## The hash check
+
+Every chunk payload carries the `canonical_hash` it was cut from. When `stitch()`
+resolves a document and the hashes disagree — stale index, mutated store — it raises
+`CanonicalHashMismatchError` rather than assembling context from the wrong text.

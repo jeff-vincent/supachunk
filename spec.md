@@ -68,10 +68,10 @@ Label: a compact source header on a passage, for example [Doc A · p.4–5 · §
 7. Requirements
 P0: v0.1
 Canonical text builder. Input: per-page or per-item text from a parser, with page, section and item-type metadata, plus an optional per-item cleaning callable that overrides the built-in default cleaner. Output: the canonical string, the segment table and canonical_hash. Cleaning runs before concatenation, so spans never need remapping. Page records carry both the PDF page index and the printed page label when the parser supplies them. The default cleaner is conservative and deterministic: Unicode normalization, control and zero-width character removal, whitespace collapsing, removal of (cid:NNN) and glyph artifacts, de-hyphenation of line-broken words, and removal of items the parser typed as page header, page footer or page number. Rules that infer removals without parser types (repeated header and footer frequency, ToC detection, boilerplate patterns) are opt-in profiles, off by default. A cleaning report counts removals per rule.
-Chunk type with the fields in section 6, plus to_payload() and from_payload() for plain dicts, with documented mappings for Qdrant, pgvector and Chroma.
+Chunk type with the fields in section 6, plus to_payload() and from_payload() for plain dicts, with documented mappings for Qdrant, pgvector, Chroma and MongoDB Atlas Vector Search.
 Splitter adapters. Align each chunk from a splitter to a span in canonical text. Exact match when chunks are verbatim slices; a documented fuzzy fallback with an alignment_confidence field, and an explicit error when alignment fails. Pages and section path come from the segment table by bisect, and a chunk that crosses a page break carries every page it touches. Initial targets: semchunk, Chonkie and LangChain text splitters.
 Deterministic chunk IDs. Hash over normalized chunk text, canonical_hash and schema version. Versioned schema, with golden-vector tests.
-Document store. Interface for canonical text, segment table and boundary index keyed by canonical_hash, with in-memory and SQLite implementations. Documents are immutable.
+Document store. Interface for canonical text, segment table and boundary index keyed by canonical_hash. The primary implementations colocate documents with the chunks: they are instantiated with the caller's existing database client or connection (pgvector, MongoDB Atlas Vector Search, Qdrant, Chroma), so canonical text lives in the same database as the vectors and the core takes no new dependency — it never creates connections itself. An in-memory store serves development and tests, and a standalone SQLite store is the fallback for vector databases that cannot hold document blobs. Documents are immutable.
 Boundary index. Sentence, paragraph and heading offsets, and the section tree, computed from canonical text and the segment table.
 stitch(). Inputs: retrieved chunks with scores, a document resolver and a policy.
 Group by (doc_id, canonical_hash) and union spans.
@@ -101,7 +101,9 @@ Embedding-model migration planning. Which chunks need re-embedding after a model
 8. API sketch
 from lib import build_canonical, align, stitch, DocStore, Policy, Chunk
 
-store = DocStore()                                    # in-memory or SQLite
+store = PgvectorDocStore(conn)   # or MongoDocStore(db), QdrantDocStore(client),
+                                 # ChromaDocStore(client), DocStore() in dev/tests,
+                                 # SQLiteDocStore(path) standalone
 doc = build_canonical(items)        # items: parser output per page or item
 store.put("doc-1", doc)
 
@@ -141,7 +143,7 @@ Label cost. Labels consume tokens, so templates stay compact and the budget coun
 Footnotes. Tagged and excluded from bridging, but not linked to their reference sentence until P2.
 Cleaning over-deletion. A cleaning rule that drops real content is invisible downstream. The default cleaner is conservative, aggressive rules are opt-in profiles, and a cleaning report counts removals per rule.
 Scope creep. Features that use neither spans nor the chunk type stay out of the core.
-Open: package name, license, whether the SQLite store ships in core or as an extra, the fuzzy-alignment algorithm and the default label template.
+Open: package name, license, the fuzzy-alignment algorithm and the default label template. Resolved: document storage colocates with the vector store via caller-supplied clients; SQLite ships in core as a standalone fallback.
 12. Milestones
 M1: canonical builder with default cleaner, segment table and boundary index.
 M2: chunk type, IDs and payload helpers.

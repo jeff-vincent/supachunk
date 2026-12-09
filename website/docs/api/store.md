@@ -1,0 +1,53 @@
+---
+id: store
+title: supachunk.store
+sidebar_position: 8
+---
+
+# `supachunk.store`
+
+Document storage keyed by `canonical_hash`. See
+[Document stores](../guides/document-stores.md) for the colocation guide.
+
+## `DocStoreProtocol`
+
+```python
+@runtime_checkable
+class DocStoreProtocol(Protocol):
+    def put(self, doc_id: str, doc: CanonicalDocument) -> None: ...
+    def get(self, doc_id: str) -> CanonicalDocument: ...
+    def get_by_hash(self, canonical_hash: str) -> CanonicalDocument: ...
+```
+
+Contract: documents are immutable (re-putting the same `canonical_hash` is a no-op);
+missing keys raise [`DocumentNotFoundError`](./errors.md); lookups may be cached
+indefinitely.
+
+## Colocated implementations
+
+All take **your existing client** — supachunk never opens connections.
+
+```python
+MongoDocStore(database, *, collection="supachunk_documents", ensure_indexes=True)
+# database: pymongo.database.Database. One doc per canonical_hash (_id), unique doc_id index.
+
+PgvectorDocStore(connection, *, table="supachunk_documents", ensure_schema=True)
+# connection: any DB-API 2.0 connection. Also: create_table().
+
+QdrantDocStore(client, *, collection="supachunk_documents", ensure_collection=True)
+# client: qdrant_client.QdrantClient. Side collection, placeholder vectors.
+
+ChromaDocStore(client, *, collection="supachunk_documents")
+# client: chromadb client. Blobs serialized to strings (scalar-only metadata).
+```
+
+## Standalone implementations
+
+```python
+DocStore()
+# In-memory; development and tests.
+
+SQLiteDocStore(path)
+# Stdlib sqlite3 file; fallback when the vector DB can't hold document blobs.
+# Also: close().
+```
