@@ -1,6 +1,6 @@
 // @ts-check
 // Docusaurus configuration for the supachunk documentation site,
-// deployed to GitHub Pages at https://jeff-vincent.github.io/span-aware-chunk-enhancer/
+// deployed to GitHub Pages at https://jeff-vincent.github.io/supachunk/
 
 import {themes as prismThemes} from 'prism-react-renderer';
 
@@ -16,10 +16,10 @@ const config = {
   },
 
   url: 'https://jeff-vincent.github.io',
-  baseUrl: '/span-aware-chunk-enhancer/',
+  baseUrl: '/supachunk/',
 
   organizationName: 'jeff-vincent',
-  projectName: 'span-aware-chunk-enhancer',
+  projectName: 'supachunk',
   trailingSlash: false,
 
   onBrokenLinks: 'throw',
@@ -43,7 +43,7 @@ const config = {
           routeBasePath: '/', // docs-only site
           sidebarPath: './sidebars.js',
           editUrl:
-            'https://github.com/jeff-vincent/span-aware-chunk-enhancer/tree/main/website/',
+            'https://github.com/jeff-vincent/supachunk/tree/main/website/',
         },
         blog: false,
         pages: false,
@@ -70,7 +70,7 @@ const config = {
             label: 'Docs',
           },
           {
-            href: 'https://github.com/jeff-vincent/span-aware-chunk-enhancer',
+            href: 'https://github.com/jeff-vincent/supachunk',
             label: 'GitHub',
             position: 'right',
           },
@@ -97,11 +97,11 @@ const config = {
             items: [
               {
                 label: 'GitHub',
-                href: 'https://github.com/jeff-vincent/span-aware-chunk-enhancer',
+                href: 'https://github.com/jeff-vincent/supachunk',
               },
               {
                 label: 'Issues',
-                href: 'https://github.com/jeff-vincent/span-aware-chunk-enhancer/issues',
+                href: 'https://github.com/jeff-vincent/supachunk/issues',
               },
               {label: 'PyPI', href: 'https://pypi.org/project/supachunk/'},
             ],

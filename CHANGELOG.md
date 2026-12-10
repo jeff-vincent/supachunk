@@ -16,3 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   deterministic IDs with golden vectors, exact/fuzzy alignment, semchunk
   adapter, in-memory/SQLite/MongoDB document stores, and `stitch()` with gap
   bridging, boundary snapping, ordering, token budgets and labels.
+- Comparative benchmark suite under `benchmarks/`: parallel naive-vs-supachunk
+  flows against Dockerized MongoDB Atlas Local with voyage-4-nano embeddings,
+  covering containment, cleanliness, confusion, budget/gap/chunk-size sweeps,
+  scale latency, alignment stress and ID stability.
+
+### Fixed
+
+- Fuzzy alignment no longer rejects token-identical chunks with heavy
+  whitespace mangling (tabs, padding); whitespace-only fuzzy matches now
+  carry a fixed 0.99 confidence instead of a raw similarity ratio.

@@ -47,7 +47,15 @@ def test_fuzzy_fallback_sets_alignment_confidence_below_one(doc: CanonicalDocume
     assert mangled not in doc.text
     chunks = align(doc, [mangled], doc_id="d")
     assert chunks[0].display_text == sentence
-    assert 0.9 <= chunks[0].alignment_confidence < 1.0
+    assert chunks[0].alignment_confidence == 0.99  # whitespace-only divergence
+
+
+def test_heavy_whitespace_mangling_still_aligns(doc: CanonicalDocument) -> None:
+    """Token-identical chunks align regardless of whitespace distortion."""
+    mangled = "Our" + " " * 200 + "pricing\tis usage-based."
+    chunks = align(doc, [mangled], doc_id="d")
+    assert chunks[0].display_text == "Our pricing is usage-based."
+    assert chunks[0].alignment_confidence == 0.99
 
 
 def test_fuzzy_can_be_disabled(doc: CanonicalDocument) -> None:
@@ -67,11 +75,11 @@ def test_alignment_failure_raises_explicit_error(doc: CanonicalDocument) -> None
         align(doc, ["   "], doc_id="d")
 
 
-def test_low_confidence_raises(doc: CanonicalDocument) -> None:
-    # Token-wise it matches, but the chunk text diverges hugely in whitespace.
-    mangled = "Our" + " " * 200 + "pricing is usage-based."
+def test_min_confidence_threshold_is_respected(doc: CanonicalDocument) -> None:
+    # Fuzzy matches carry confidence 0.99; a stricter floor rejects them.
+    mangled = "Our  pricing is\nusage-based."
     with pytest.raises(AlignmentError):
-        align_one(doc.text, mangled, config=AlignConfig(min_confidence=0.95))
+        align_one(doc.text, mangled, config=AlignConfig(min_confidence=0.995))
 
 
 def test_chunk_crossing_page_break_carries_every_page(doc: CanonicalDocument) -> None:

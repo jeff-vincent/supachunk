@@ -9,7 +9,6 @@ a page break carries every page it touches.
 
 from __future__ import annotations
 
-import difflib
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -25,6 +24,12 @@ if TYPE_CHECKING:
     from supachunk.canonical import CanonicalDocument
 
 __all__ = ["AlignConfig", "align", "align_one"]
+
+#: Confidence assigned to fuzzy matches. The fallback matches the chunk's
+#: exact token sequence with flexible whitespace, so the only divergence is
+#: whitespace; below 1.0 to signal non-verbatim alignment, high because the
+#: content is identical by construction.
+WHITESPACE_FUZZY_CONFIDENCE = 0.99
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +86,7 @@ def align_one(
         raise AlignmentError(f"could not align chunk starting {stripped[:40]!r}")
 
     span = Span(match.start(), match.end())
-    confidence = difflib.SequenceMatcher(None, chunk_text, match.group(0)).ratio()
+    confidence = WHITESPACE_FUZZY_CONFIDENCE
     if confidence < cfg.min_confidence:
         raise AlignmentError(
             f"alignment confidence {confidence:.3f} below minimum "

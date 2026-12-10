@@ -1,5 +1,5 @@
 Product Spec: Span-Tracked RAG Preprocessing Library
-Working title: TBD. Status: draft v0.2. Scope: Python package for RAG ingest and context preprocessing.
+Working title: supachunk. Status: draft v0.3 (core implemented; roadmap updated from benchmark evidence). Scope: Python package for RAG ingest and context preprocessing.
 1. Summary
 A dependency-free Python library that sits between a parser or splitter and a vector store (ingest), and between the vector store and the LLM prompt (context assembly). It gives every chunk a stable identity and an exact position in one canonical text, then uses position to assemble clean, ordered, budgeted context with page and section labels.
 The thesis: spans are the spine. Once every chunk records where it sits in the canonical text and which page and section it came from, stitching, labelling, stable IDs and lint follow cheaply and deterministically, with no LLM calls.
@@ -88,12 +88,14 @@ Label handles. Short stable handles such as [1] mapped to chunk IDs and persista
 Passage resolver tool. read_passage(label, expand) as a plain function with a JSON schema. It returns canonical text expanded to a boundary, section or neighbours under a hard token cap, so a model can re-read a cited passage with wider context.
 Citation validation. Check that labels in a model answer exist in the context that was sent.
 Explain mode for stitch(). Per passage, why each chunk was included, bridged or expanded.
+Passage admission policy. Benchmark-driven: a score floor and a per-document passage cap in Policy. Snapping and bridging complete sentences for wrong-document hits too, raising cross-document value confusion (56% vs the naive baseline's 38% on the synthetic corpus); admission controls let callers trade recall for attribution precision.
+Footnote links. Benchmark-driven, promoted from the P2 cross-reference work: detect footnote markers at ingest and let stitch() append a footnote's span when its reference sentence is included. Footnote-held values showed no improvement over the baseline (40% parity) because stitching correctly refuses to bridge through footnotes.
 Embed-model profiles. Query and passage prefixes, real tokenizer max length and truncation flags. Tokenizers sit behind optional extras.
 Chunk lint. Mid-sentence starts, tiny chunks, split tables and unclosed code fences (reusing existing heuristics where possible), plus standalone-ness: dangling references and leading pronouns.
 Embed and LLM text templating. Section breadcrumb and title in embed_text without changing display_text.
 Span-based dedup. Exact overlap removal at context-assembly time.
 P2: later
-Document cross-reference links. Detect [12], "see Table 4", "§3.2" and footnote markers at ingest, store typed links between spans, and follow them in stitch() within budget.
+Document cross-reference links. Detect [12], "see Table 4" and "§3.2" at ingest, store typed links between spans, and follow them in stitch() within budget. (Footnote links moved to P1 on benchmark evidence.)
 Provenance flags at ingest. Injection patterns, secret and PII detection, and cross-document boilerplate.
 Span-based retrieval evaluation. Score against source ranges so chunking changes compare fairly; interoperate with SPANCHOR.
 Optional bounding-box passthrough. Store parser bboxes on chunks; never compute on them.
@@ -134,20 +136,29 @@ IDs: golden vectors and schema-version tests.
 Stitching: overlapping, adjacent, gap-bridged, footnote-blocked and cross-document cases, plus budget and ordering behaviour.
 Benchmarks: stitch latency on a 10k-document corpus, and answer quality against a small-to-big retriever on one real corpus.
 11. Risks and open questions
-Differentiation. Positional stitching may not clearly beat existing small-to-big retrievers. Mitigation: benchmark before building P1.
-Alignment. Splitters that rewrite text can align ambiguously. Mitigation: confidence scores and explicit failure.
-Page numbers. PDF index and printed label differ, so the label template must state which it uses.
+Differentiation. Positional stitching may not clearly beat existing small-to-big retrievers. Partially retired: on a designed synthetic corpus with identical retrieval, assembly alone moved answer containment from 48% to 88% at ~3ms overhead (benchmarks/). Still owed before v0.2 ships: a real corpus with natural questions against a small-to-big retriever baseline.
+Alignment. Splitters that rewrite text can align ambiguously. Resolved mechanism: exact match, stripped exact match, then token-exact whitespace-flexible matching at a fixed 0.99 confidence; content divergence raises. Benchmarked at 100% success across whitespace-mangling splitters.
+Page numbers. PDF index and printed label differ, so the label template must state which it uses. Implemented: printed labels are used only when every touched page carries one, PDF indexes otherwise.
 Parser quality. Reading-order and layout errors carry into pages, sections and item types.
-Gap bridging. Heuristics need per-corpus tuning and can add irrelevant text. Mitigation: caps, conservative defaults and explain mode in v0.2.
-Label cost. Labels consume tokens, so templates stay compact and the budget counts them.
-Footnotes. Tagged and excluded from bridging, but not linked to their reference sentence until P2.
+Gap bridging. Heuristics need per-corpus tuning and can add irrelevant text. Benchmark evidence: containment plateaus by gap=150 on the synthetic corpus while bridged noise keeps climbing (25% of context at gap=0 to 48% at gap=1200), so conservative defaults stand; explain mode in v0.2 makes it visible per passage.
+Label cost. Labels consume tokens, so templates stay compact and the budget counts them. Benchmark evidence: at a 120-token budget containment drops from 88% to 66% because labels plus whole-passage dropping underfill tight budgets.
+Footnotes. Tagged and excluded from bridging. Benchmark evidence: footnote-held values show no gain over the naive baseline (40% parity), so footnote links are promoted to P1.
+Distractor healing. New, from benchmarks: snapping and bridging also complete sentences for wrong-document hits, surfacing competing values the naive flow's fragments hid (confusion 56% vs 38%). Mitigation: the P1 passage admission policy; labels attribute every passage in the meantime.
+Boilerplate ID collisions. New, from benchmarks: identical repeated paragraphs produce identical chunk IDs within a document (2.4% of chunks on the synthetic corpus). Intended, but payload upserts keyed by chunk_id silently deduplicate them; document the behaviour for users.
 Cleaning over-deletion. A cleaning rule that drops real content is invisible downstream. The default cleaner is conservative, aggressive rules are opt-in profiles, and a cleaning report counts removals per rule.
 Scope creep. Features that use neither spans nor the chunk type stay out of the core.
-Open: package name, license, the fuzzy-alignment algorithm and the default label template. Resolved: document storage colocates with the vector store via caller-supplied clients; SQLite ships in core as a standalone fallback.
+Open: none blocking. Resolved: package name (supachunk) and license (MIT); document storage colocates with the vector store via caller-supplied clients, with SQLite in core as a standalone fallback; the fuzzy-alignment algorithm (token-exact, whitespace-flexible, fixed 0.99 confidence); the default label template ("[{doc} · p.{pages} · §{section}]").
 12. Milestones
-M1: canonical builder with default cleaner, segment table and boundary index.
-M2: chunk type, IDs and payload helpers.
-M3: adapters for semchunk, Chonkie and LangChain.
-M4: document store and stitch() with labels. Release v0.1.
-M5: label handles, passage resolver, citation validation and explain mode.
-M6: embed-model profiles, lint and span-based dedup. Release v0.2.
+Done
+M1: canonical builder with default cleaner, segment table and boundary index. Done.
+M2: chunk type, IDs and payload helpers, with golden-vector tests. Done.
+M3 (partial): semchunk adapter with exact and fuzzy alignment. Done.
+M4 (partial): in-memory, SQLite and MongoDB document stores; stitch() with bridging, snapping, ordering, budgets and labels. Done.
+M4.5: comparative benchmark suite (benchmarks/): parallel naive-vs-supachunk flows on MongoDB Atlas Local with voyage-4-nano embeddings, covering containment, cleanliness, confusion, budget, gap and chunk-size sweeps, scale latency, alignment stress and ID stability. Done; found and fixed the fuzzy-confidence bug and produced the P1 items above.
+
+Next
+M5: finish M3 and M4 breadth — Chonkie and LangChain adapters, pgvector, Qdrant and Chroma stores. Low risk: the alignment core, store contract tests and payload mappings already exist. Release v0.1.
+M6: real-corpus benchmark against a small-to-big retriever baseline (ParentDocumentRetriever or LlamaIndex auto-merging) with natural questions. This is the remaining differentiation evidence; results gate how hard v0.2 leans on stitching claims.
+M7: benchmark-driven stitch() hardening — passage admission policy (score floor, per-document cap), footnote links, explain mode.
+M8: agent and retrieval ergonomics — label handles, passage resolver tool, citation validation.
+M9: embed-model profiles, chunk lint, embed/LLM text templating and span-based dedup. Release v0.2.

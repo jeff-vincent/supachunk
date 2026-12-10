@@ -37,9 +37,9 @@ slice, not the splitter's string: canonical text stays the single text authority
   Splitters that only add leading/trailing whitespace also align exactly, via a
   stripped second pass.
 - **Fuzzy fallback** — some splitters alter interior whitespace. A documented
-  whitespace-tolerant fallback (the chunk's tokens matched with any whitespace
-  between them) finds the span; confidence is the similarity ratio between the
-  chunk text and the matched canonical slice, so `alignment_confidence < 1.0`.
+  whitespace-tolerant fallback (the chunk's tokens matched verbatim with any
+  whitespace between them) finds the span; because only whitespace can
+  differ, fuzzy matches carry a fixed `alignment_confidence` of 0.99.
 - **Explicit failure** — below `min_confidence` (default 0.9), `align` raises
   `AlignmentError` rather than guessing. Silent misalignment would corrupt every
   downstream feature.

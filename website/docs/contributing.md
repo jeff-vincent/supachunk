@@ -9,8 +9,8 @@ sidebar_position: 91
 ## Setup
 
 ```bash
-git clone https://github.com/jeff-vincent/span-aware-chunk-enhancer
-cd span-aware-chunk-enhancer
+git clone https://github.com/jeff-vincent/supachunk
+cd supachunk
 python -m venv .venv && source .venv/bin/activate
 pip install -e . --group dev
 ```
@@ -54,7 +54,7 @@ tests.
 
 ## Docs
 
-This site lives in [`website/`](https://github.com/jeff-vincent/span-aware-chunk-enhancer/tree/main/website):
+This site lives in [`website/`](https://github.com/jeff-vincent/supachunk/tree/main/website):
 
 ```bash
 cd website
