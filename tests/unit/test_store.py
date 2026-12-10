@@ -1,12 +1,22 @@
-"""Document store tests (spec section 7, M4).
+"""Document store tests (spec section 7, M4/M5).
 
-All implementations must satisfy the same protocol contract. The MongoDB store
-is exercised against mongomock (API-compatible with pymongo); colocated stores
-for other backends are still stubs.
+Every implementation must satisfy the same protocol contract, so one
+parametrized suite covers all of them:
+
+- memory and SQLite always run;
+- MongoDB runs against mongomock;
+- Qdrant runs against the client's local (``:memory:``) mode;
+- Chroma runs against ``EphemeralClient``;
+- pgvector runs against a real Postgres when ``SUPACHUNK_TEST_POSTGRES_DSN``
+  is set (CI provides a pgvector service container; locally:
+  ``docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=pw pgvector/pgvector:pg17``
+  then ``export SUPACHUNK_TEST_POSTGRES_DSN=postgresql://postgres:pw@127.0.0.1:5433/postgres``).
 """
 
 from __future__ import annotations
 
+import os
+import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -15,31 +25,53 @@ import pytest
 
 from supachunk import (
     CanonicalDocument,
+    ChromaDocStore,
     DocStore,
     DocStoreProtocol,
     DocumentNotFoundError,
     MongoDocStore,
     ParserItem,
+    PgvectorDocStore,
+    QdrantDocStore,
     SQLiteDocStore,
     build_canonical,
 )
 
-mongomock = pytest.importorskip("mongomock")
-
 StoreFactory = Callable[[], DocStoreProtocol]
 
+PG_DSN = os.environ.get("SUPACHUNK_TEST_POSTGRES_DSN")
 
-@pytest.fixture(params=["memory", "sqlite", "mongodb"])
+
+@pytest.fixture(params=["memory", "sqlite", "mongodb", "qdrant", "chroma", "pgvector"])
 def store(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[DocStoreProtocol]:
-    if request.param == "memory":
+    param = request.param
+    if param == "memory":
         yield DocStore()
-    elif request.param == "sqlite":
+    elif param == "sqlite":
         sqlite_store = SQLiteDocStore(tmp_path / "docs.db")
         yield sqlite_store
         sqlite_store.close()
-    else:
+    elif param == "mongodb":
+        mongomock = pytest.importorskip("mongomock")
         client: Any = mongomock.MongoClient()
         yield MongoDocStore(client.get_database("rag"))
+    elif param == "qdrant":
+        qdrant_client = pytest.importorskip("qdrant_client")
+        yield QdrantDocStore(qdrant_client.QdrantClient(":memory:"))
+    elif param == "chroma":
+        chromadb = pytest.importorskip("chromadb")
+        yield ChromaDocStore(chromadb.EphemeralClient())
+    else:
+        if not PG_DSN:
+            pytest.skip("SUPACHUNK_TEST_POSTGRES_DSN not set")
+        psycopg = pytest.importorskip("psycopg")
+        table = f"supachunk_test_{uuid.uuid4().hex[:8]}"
+        with psycopg.connect(PG_DSN) as conn:
+            yield PgvectorDocStore(conn, table=table)
+            with conn.cursor() as cur:
+                cur.execute(f"DROP TABLE IF EXISTS {table}_ids")
+                cur.execute(f"DROP TABLE IF EXISTS {table}")
+            conn.commit()
 
 
 @pytest.fixture
@@ -69,7 +101,9 @@ def test_missing_document_raises(store: DocStoreProtocol) -> None:
     with pytest.raises(DocumentNotFoundError):
         store.get("missing")
     with pytest.raises(DocumentNotFoundError):
-        store.get_by_hash("not-a-hash")
+        store.get_by_hash("not-a-hash")  # malformed
+    with pytest.raises(DocumentNotFoundError):
+        store.get_by_hash("c" * 64)  # well-formed but absent
 
 
 def test_documents_are_immutable(
@@ -113,6 +147,7 @@ def test_sqlite_store_persists_across_connections(tmp_path: Path, doc: Canonical
 
 def test_mongo_store_shares_database_with_chunks(doc: CanonicalDocument) -> None:
     """Colocation: canonical docs land in the caller's database, by hash."""
+    mongomock = pytest.importorskip("mongomock")
     client: Any = mongomock.MongoClient()
     db = client.get_database("rag")
     MongoDocStore(db).put("doc-1", doc)

@@ -46,12 +46,15 @@ document next to your vector collection is just what MongoDB does.
 ### pgvector (Postgres)
 
 ```python
-store = PgvectorDocStore(conn)  # any DB-API 2.0 connection
+store = PgvectorDocStore(conn)  # any DB-API 2.0 connection with %s placeholders
 ```
 
-Creates (or expects) a `supachunk_documents` table: `canonical_hash` primary key,
-`doc_id` unique, text plus `jsonb` segments and boundaries. Same database, same
-backups, and `put()` can share a transaction with your embedding inserts.
+Creates (or expects) two tables mirroring the SQLite layout:
+`supachunk_documents` (`canonical_hash` primary key, `record JSONB`, written
+with `ON CONFLICT DO NOTHING` so records are immutable) and
+`supachunk_documents_ids` (`doc_id` primary key, repointed on re-ingest).
+Same database, same backups, and `put()` can share a transaction with your
+embedding inserts.
 
 ### Qdrant
 
@@ -59,8 +62,11 @@ backups, and `put()` can share a transaction with your embedding inserts.
 store = QdrantDocStore(client, collection="supachunk_documents")
 ```
 
-Documents aren't vectors, so they live in a dedicated side collection — one point per
-`canonical_hash` with the document in the payload and a placeholder vector.
+Documents aren't vectors, so they live in two dedicated side collections with
+placeholder one-dimensional vectors: one point per document version (point ID
+is a UUID derived from `canonical_hash`, since Qdrant IDs must be UUIDs or
+integers; the full hash rides in the payload) plus a `doc_id → canonical_hash`
+mapping collection repointed on re-ingest.
 
 ### Chroma
 
@@ -68,8 +74,11 @@ Documents aren't vectors, so they live in a dedicated side collection — one po
 store = ChromaDocStore(client, collection="supachunk_documents")
 ```
 
-Canonical text rides in Chroma's document field; segment table and boundary index are
-serialized to strings (Chroma metadata is scalar-only).
+Two side collections: canonical text rides in Chroma's document field keyed by
+`canonical_hash`, with the segment table and cleaning report serialized to JSON
+strings (Chroma metadata is scalar-only), plus a `doc_id` mapping collection.
+Placeholder embeddings are supplied explicitly so Chroma never runs a default
+embedding function over canonical text.
 
 ### In-memory & SQLite
 

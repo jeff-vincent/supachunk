@@ -66,7 +66,7 @@ from supachunk import (
 The package is fully typed (`py.typed`) and checked with strict mypy.
 
 :::info Status
-The v0.1 core is implemented. Chonkie and LangChain adapters and the
-pgvector/Qdrant/Chroma stores are stubs pending their milestones — see the
-[roadmap](../roadmap.md).
+v0.1 is feature-complete: all adapters and stores below are implemented and
+covered by one shared contract test suite. See the [roadmap](../roadmap.md)
+for v0.2.
 :::

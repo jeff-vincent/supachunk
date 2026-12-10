@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "supachunk"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Span-tracked RAG preprocessing: attach canonical-text spans, pages and sections to any splitter's chunks, then stitch retrieved chunks into labelled, budgeted context."
 readme = "README.md"
 license = "MIT"
@@ -55,6 +55,15 @@ bench = [
   "semchunk",
   "sentence-transformers",
 ]
+# Full backend matrix for store/adapter tests (CI "backends" job).
+backends = [
+  { include-group = "dev" },
+  "chonkie",
+  "langchain-text-splitters",
+  "qdrant-client",
+  "chromadb",
+  "psycopg[binary]",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/supachunk"]
@@ -79,3 +88,9 @@ python_version = "3.10"
 strict = true
 packages = ["supachunk"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+# Imported lazily inside QdrantDocStore methods; the client library is the
+# caller's dependency and is absent in minimal environments.
+module = "qdrant_client.*"
+ignore_missing_imports = true
