@@ -43,7 +43,7 @@ The ID recipe is governed by `ID_SCHEMA_VERSION`. The rules:
    the version.
 2. Each version's behaviour is pinned by **golden-vector tests** — fixed inputs with
    known expected IDs, committed to the repo
-   ([`tests/golden/chunk_ids_v1.json`](https://github.com/jeff-vincent/span-aware-chunk-enhancer/blob/main/tests/golden/chunk_ids_v1.json)).
+   ([`tests/golden/chunk_ids_v1.json`](https://github.com/jeff-vincent/supachunk/blob/main/tests/golden/chunk_ids_v1.json)).
 3. Golden vectors for a released version are **never edited**. A failing golden test
    means you broke determinism, not that the test needs updating.
 

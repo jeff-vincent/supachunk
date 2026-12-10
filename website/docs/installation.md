@@ -45,8 +45,8 @@ canonical documents with your vectors.
 ## Development install
 
 ```bash
-git clone https://github.com/jeff-vincent/span-aware-chunk-enhancer
-cd span-aware-chunk-enhancer
+git clone https://github.com/jeff-vincent/supachunk
+cd supachunk
 pip install -e . --group dev
 pytest
 ```

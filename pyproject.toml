@@ -35,8 +35,8 @@ chonkie = ["chonkie"]
 langchain = ["langchain-text-splitters"]
 
 [project.urls]
-Homepage = "https://github.com/jeff-vincent/span-aware-chunk-enhancer"
-Issues = "https://github.com/jeff-vincent/span-aware-chunk-enhancer/issues"
+Homepage = "https://github.com/jeff-vincent/supachunk"
+Issues = "https://github.com/jeff-vincent/supachunk/issues"
 
 [dependency-groups]
 dev = [
