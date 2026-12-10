@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "supachunk"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Span-tracked RAG preprocessing: attach canonical-text spans, pages and sections to any splitter's chunks, then stitch retrieved chunks into labelled, budgeted context."
 readme = "README.md"
 license = "MIT"
@@ -54,6 +54,15 @@ bench = [
   "pymongo",
   "semchunk",
   "sentence-transformers",
+]
+# Full backend matrix for store/adapter tests (CI "backends" job).
+backends = [
+  { include-group = "dev" },
+  "chonkie",
+  "langchain-text-splitters",
+  "qdrant-client",
+  "chromadb",
+  "psycopg[binary]",
 ]
 
 [tool.hatch.build.targets.wheel]

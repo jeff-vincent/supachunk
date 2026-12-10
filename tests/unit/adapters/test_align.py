@@ -109,3 +109,36 @@ def test_exact_match_after_stripping_splitter_padding(doc: CanonicalDocument) ->
     chunks = align(doc, [padded], doc_id="d")
     assert chunks[0].display_text == "Our pricing is usage-based."
     assert chunks[0].alignment_confidence == 1.0
+
+
+def test_chonkie_adapter_falls_back_when_native_indices_lie(doc: CanonicalDocument) -> None:
+    """Duck-typed chunk objects with wrong offsets must not be trusted."""
+    from supachunk.adapters.chonkie import align_chonkie
+
+    class FakeChunk:
+        def __init__(self, text: str, start: int, end: int) -> None:
+            self.text = text
+            self.start_index = start
+            self.end_index = end
+
+    real = "Our pricing is usage-based."
+    start = doc.text.index(real)
+
+    class FakeChunker:
+        def chunk(self, text: str) -> list[FakeChunk]:
+            return [FakeChunk(real, start + 3, start + 3 + len(real))]  # shifted: lies
+
+    chunks = align_chonkie(doc, FakeChunker(), doc_id="d")
+    assert chunks[0].span == Span(start, start + len(real))  # re-aligned, not trusted
+    assert chunks[0].display_text == real
+
+
+def test_chonkie_adapter_rejects_non_text_chunks(doc: CanonicalDocument) -> None:
+    from supachunk.adapters.chonkie import align_chonkie
+
+    class WeirdChunker:
+        def chunk(self, text: str) -> list[int]:
+            return [42]
+
+    with pytest.raises(TypeError):
+        align_chonkie(doc, WeirdChunker(), doc_id="d")

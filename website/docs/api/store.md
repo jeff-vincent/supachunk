@@ -34,13 +34,19 @@ MongoDocStore(database, *, collection="supachunk_documents", ensure_indexes=True
 # <collection>_ids mapping doc_id -> canonical_hash (repointed on re-ingest).
 
 PgvectorDocStore(connection, *, table="supachunk_documents", ensure_schema=True)
-# connection: any DB-API 2.0 connection. Also: create_table().
+# connection: any DB-API 2.0 connection using %s placeholders (psycopg/psycopg2).
+# Two tables: <table> (canonical_hash PK, record JSONB, insert-only) and
+# <table>_ids (doc_id PK). Also: create_tables().
 
 QdrantDocStore(client, *, collection="supachunk_documents", ensure_collection=True)
-# client: qdrant_client.QdrantClient. Side collection, placeholder vectors.
+# client: qdrant_client.QdrantClient (":memory:" local mode works in tests).
+# Two side collections with 1-d placeholder vectors; point IDs are UUIDs
+# derived from canonical_hash / doc_id.
 
 ChromaDocStore(client, *, collection="supachunk_documents")
-# client: chromadb client. Blobs serialized to strings (scalar-only metadata).
+# client: chromadb client (EphemeralClient works in tests). Two side
+# collections; segments/report serialized to JSON strings (scalar-only
+# metadata); explicit placeholder embeddings bypass default embedding functions.
 ```
 
 ## Standalone implementations

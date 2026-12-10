@@ -15,15 +15,13 @@ supachunk ships in milestones; the versioned scope comes from the
 | --- | --- |
 | **M1** | Canonical builder with default cleaner, segment table, boundary index |
 | **M2** | `Chunk` type, deterministic IDs with golden vectors, payload helpers |
-| **M3** *(partial)* | semchunk adapter with exact and fuzzy alignment |
-| **M4** *(partial)* | Memory/SQLite/MongoDB stores; `stitch()` with bridging, snapping, ordering, budgets, labels |
+| **M3** | semchunk, Chonkie and LangChain adapters (exact + fuzzy alignment; Chonkie native offsets trusted only after verification) |
+| **M4** | All six stores — memory, SQLite, MongoDB, pgvector, Qdrant, Chroma — behind one contract test suite; `stitch()` with bridging, snapping, ordering, budgets, labels |
 | **M4.5** | Comparative benchmark suite (`benchmarks/`): naive-vs-supachunk flows on MongoDB Atlas Local with voyage-4-nano — found and fixed the fuzzy-confidence bug, produced the evidence-backed items below |
+| **M5** | Adapter/store breadth completing M3 and M4 — **v0.1 feature-complete** |
 
-## Next (toward v0.1 and v0.2)
+## Next (toward v0.2)
 
-- **M5 — breadth**: Chonkie and LangChain adapters; pgvector, Qdrant and
-  Chroma stores. Low risk: the alignment core, store contract tests and
-  payload mappings already exist. **Release v0.1.**
 - **M6 — differentiation evidence**: real-corpus benchmark against a
   small-to-big retriever baseline (ParentDocumentRetriever / LlamaIndex
   auto-merging) with natural questions; results gate how hard v0.2 leans on

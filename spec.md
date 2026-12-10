@@ -155,9 +155,9 @@ M2: chunk type, IDs and payload helpers, with golden-vector tests. Done.
 M3 (partial): semchunk adapter with exact and fuzzy alignment. Done.
 M4 (partial): in-memory, SQLite and MongoDB document stores; stitch() with bridging, snapping, ordering, budgets and labels. Done.
 M4.5: comparative benchmark suite (benchmarks/): parallel naive-vs-supachunk flows on MongoDB Atlas Local with voyage-4-nano embeddings, covering containment, cleanliness, confusion, budget, gap and chunk-size sweeps, scale latency, alignment stress and ID stability. Done; found and fixed the fuzzy-confidence bug and produced the P1 items above.
+M5: finish M3 and M4 breadth — Chonkie and LangChain adapters; pgvector, Qdrant and Chroma stores, all wrapping caller-supplied clients. Done; one shared contract suite covers all six stores (pgvector against a real Postgres service in CI, Qdrant local mode, Chroma ephemeral), and the Chonkie adapter trusts native offsets only after verifying them against canonical text. Version 0.1.0 ready to tag.
 
 Next
-M5: finish M3 and M4 breadth — Chonkie and LangChain adapters, pgvector, Qdrant and Chroma stores. Low risk: the alignment core, store contract tests and payload mappings already exist. Release v0.1.
 M6: real-corpus benchmark against a small-to-big retriever baseline (ParentDocumentRetriever or LlamaIndex auto-merging) with natural questions. This is the remaining differentiation evidence; results gate how hard v0.2 leans on stitching claims.
 M7: benchmark-driven stitch() hardening — passage admission policy (score floor, per-document cap), footnote links, explain mode.
 M8: agent and retrieval ergonomics — label handles, passage resolver tool, citation validation.

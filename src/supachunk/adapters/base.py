@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from supachunk.canonical import CanonicalDocument
 
-__all__ = ["AlignConfig", "align", "align_one"]
+__all__ = ["AlignConfig", "align", "align_one", "chunk_from_span"]
 
 #: Confidence assigned to fuzzy matches. The fallback matches the chunk's
 #: exact token sequence with flexible whitespace, so the only divergence is
@@ -114,27 +114,36 @@ def align(
     for text in chunk_texts:
         span, confidence = align_one(doc.text, text, search_from=cursor, config=config)
         cursor = span.start + 1
-
-        display_text = span.slice(doc.text)
-        segments = doc.segments.segments_in(span)
-        labels: list[str] = []
-        for seg in segments:
-            if seg.page_label is not None and seg.page_label not in labels:
-                labels.append(seg.page_label)
-        section_path = segments[0].section_path if segments else ()
-
-        chunks.append(
-            Chunk(
-                chunk_id=_chunk_id(display_text, doc.canonical_hash),
-                doc_id=doc_id,
-                canonical_hash=doc.canonical_hash,
-                span=span,
-                embed_text=display_text,
-                display_text=display_text,
-                pages=tuple(doc.segments.pages_in(span)),
-                page_labels=tuple(labels),
-                section_path=section_path,
-                alignment_confidence=confidence,
-            )
-        )
+        chunks.append(chunk_from_span(doc, doc_id=doc_id, span=span, confidence=confidence))
     return chunks
+
+
+def chunk_from_span(
+    doc: CanonicalDocument,
+    *,
+    doc_id: str,
+    span: Span,
+    confidence: float = 1.0,
+) -> Chunk:
+    """Build a full Chunk for a known span: canonical slice, provenance by
+    bisect, deterministic ID. Used by :func:`align` and by adapters whose
+    splitters report native offsets."""
+    display_text = span.slice(doc.text)
+    segments = doc.segments.segments_in(span)
+    labels: list[str] = []
+    for seg in segments:
+        if seg.page_label is not None and seg.page_label not in labels:
+            labels.append(seg.page_label)
+    section_path = segments[0].section_path if segments else ()
+    return Chunk(
+        chunk_id=_chunk_id(display_text, doc.canonical_hash),
+        doc_id=doc_id,
+        canonical_hash=doc.canonical_hash,
+        span=span,
+        embed_text=display_text,
+        display_text=display_text,
+        pages=tuple(doc.segments.pages_in(span)),
+        page_labels=tuple(labels),
+        section_path=section_path,
+        alignment_confidence=confidence,
+    )

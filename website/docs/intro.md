@@ -15,10 +15,10 @@ page and section labels — deterministically, with no LLM calls and zero requir
 dependencies.
 
 :::info Status
-The v0.1 core is implemented: canonical builder, cleaning, alignment,
-deterministic IDs, memory/SQLite/MongoDB stores, the semchunk adapter and
-`stitch()`. Chonkie and LangChain adapters and the pgvector/Qdrant/Chroma
-stores are still stubs — see the [roadmap](./roadmap.md).
+v0.1 is feature-complete: canonical builder, cleaning, alignment,
+deterministic IDs, all three splitter adapters (semchunk, Chonkie,
+LangChain), all six document stores (memory, SQLite, MongoDB, pgvector,
+Qdrant, Chroma) and `stitch()`. See the [roadmap](./roadmap.md) for v0.2.
 :::
 
 ## The thesis: spans are the spine

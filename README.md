@@ -8,10 +8,10 @@ assembly). Every chunk gets a stable identity and an exact position in one canon
 text; position then drives stitching, labelling, stable IDs and lint — deterministically,
 with no LLM calls and zero required dependencies.
 
-> Status: core v0.1 implemented (canonical builder, cleaning, alignment, IDs,
-> memory/SQLite/MongoDB stores, semchunk adapter, `stitch()`). Chonkie and
-> LangChain adapters and the pgvector/Qdrant/Chroma stores are still stubs —
-> see the [spec](./spec.md) and roadmap.
+> Status: v0.1 feature-complete — canonical builder, cleaning, alignment, IDs,
+> all splitter adapters (semchunk, Chonkie, LangChain), all document stores
+> (memory, SQLite, MongoDB, pgvector, Qdrant, Chroma) and `stitch()`. See the
+> [spec](./spec.md) roadmap for v0.2.
 
 ## Install
 
