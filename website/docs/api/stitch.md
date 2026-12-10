@@ -55,8 +55,9 @@ class Passage:
     section_path: tuple[str, ...]
     best_score: float
     source_chunk_ids: tuple[str, ...]
+    leading_marker: str = ""   # discontinuity marker, set by stitch()
 
-    def render(self) -> str   # label + text, prompt-ready
+    def render(self) -> str   # [marker +] label + text, prompt-ready
 ```
 
 ## `ScoredChunk`

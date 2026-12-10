@@ -14,10 +14,13 @@ used by `stitch()` for boundary snapping.
 ```python
 @dataclass(frozen=True)
 class BoundaryIndex:
-    sentence_starts: tuple[int, ...]    # sorted offsets
-    paragraph_starts: tuple[int, ...]
+    sentence_starts: tuple[int, ...]    # sorted offsets; parallel to sentence_ends
+    sentence_ends: tuple[int, ...]
+    paragraph_starts: tuple[int, ...]   # parallel to paragraph_ends
+    paragraph_ends: tuple[int, ...]
     heading_starts: tuple[int, ...]
     section_tree: tuple[SectionNode, ...]
+    text_length: int
 
     def snap_to_sentence(self, span: Span) -> Span    # expands outward only
     def snap_to_paragraph(self, span: Span) -> Span

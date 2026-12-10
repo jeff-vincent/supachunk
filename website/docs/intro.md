@@ -14,10 +14,11 @@ canonical text, then uses position to assemble clean, ordered, budgeted context 
 page and section labels — deterministically, with no LLM calls and zero required
 dependencies.
 
-:::caution Pre-alpha
-supachunk is under active development. These docs describe the target API from the
-[product spec](https://github.com/jeff-vincent/span-aware-chunk-enhancer/blob/main/spec.md);
-implementation lands milestone by milestone (see the [roadmap](./roadmap.md)).
+:::info Status
+The v0.1 core is implemented: canonical builder, cleaning, alignment,
+deterministic IDs, memory/SQLite/MongoDB stores, the semchunk adapter and
+`stitch()`. Chonkie and LangChain adapters and the pgvector/Qdrant/Chroma
+stores are still stubs — see the [roadmap](./roadmap.md).
 :::
 
 ## The thesis: spans are the spine
@@ -70,4 +71,5 @@ parser ──▶ build_canonical ──▶ splitter ──▶ align ──▶ ve
 ```
 
 Continue with [Installation](./installation.md) and the [Quickstart](./quickstart.md),
-or start with the [core concepts](./concepts/canonical-text.md).
+start with the [core concepts](./concepts/canonical-text.md), or read the
+[design decisions](./design-decisions.md) behind the implementation.

@@ -12,7 +12,11 @@ already clean, and spans never need remapping.
 
 ## The default cleaner
 
-Conservative and deterministic. Always on, always safe:
+Conservative and deterministic. Always on, always safe. Rules apply in a fixed
+order — control/zero-width removal, `(cid:NNN)` removal (to fixpoint),
+de-hyphenation, whitespace collapsing, Unicode NFC last — chosen so no rule can
+re-create input for an earlier one (see
+[Design decisions](../design-decisions.md#cleaning-rule-order-makes-idempotence-provable)):
 
 | Rule | Effect |
 | --- | --- |
@@ -25,7 +29,8 @@ Conservative and deterministic. Always on, always safe:
 
 Two guarantees, enforced by tests:
 
-- **Idempotence** — cleaning cleaned text is a no-op.
+- **Idempotence** — cleaning cleaned text is a no-op (property-tested with
+  Hypothesis over arbitrary input).
 - **Body text is sacred** — the default cleaner never removes an item the parser typed
   as body text.
 
@@ -46,12 +51,17 @@ doc = build_canonical(items, profile=profile)
 ```
 
 Turn these on when your parser can't type furniture and your corpus needs it — and
-check the cleaning report when you do.
+check the cleaning report when you do. The triggers are deliberately narrow:
+repeated header/footer detection needs identical normalized text on **three or
+more distinct pages** (≤ 80 chars), ToC detection needs **three or more
+dot-leader lines** in one item, boilerplate matches copyright patterns in short
+items (≤ 200 chars) — and none of them ever fire on parser-typed headings.
 
 ## Custom cleaners
 
-Any callable with the `Cleaner` signature plugs in, replacing the built-in entirely —
-this is the integration point for tools like TextPraline:
+Any callable with the `Cleaner` signature plugs in, **replacing the built-in
+entirely** (the `profile` argument is then ignored) — this is the integration
+point for tools like TextPraline:
 
 ```python
 def my_cleaner(item: ParserItem, report: CleaningReport) -> str | None:

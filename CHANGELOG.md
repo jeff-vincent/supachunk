@@ -11,3 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Project scaffold: package layout, typed API stubs, test structure, CI and
   PyPI release workflows.
 - Docusaurus documentation site under `website/`, deployed to GitHub Pages.
+- Full v0.1 core implementation: canonical builder with default cleaner and
+  opt-in profiles, segment table, boundary index, `Span`, `Chunk` payloads,
+  deterministic IDs with golden vectors, exact/fuzzy alignment, semchunk
+  adapter, in-memory/SQLite/MongoDB document stores, and `stitch()` with gap
+  bridging, boundary snapping, ordering, token budgets and labels.

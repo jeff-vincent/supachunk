@@ -35,9 +35,13 @@ db = MongoClient("mongodb+srv://...").get_database("rag")
 store = MongoDocStore(db, collection="supachunk_documents")
 ```
 
-One MongoDB document per canonical document, `_id = canonical_hash`, unique index on
-`doc_id`. The most natural fit of all the backends — storing a document next to your
-vector collection is just what MongoDB does.
+One MongoDB document per canonical document version in `supachunk_documents`
+(`_id = canonical_hash`, written with `$setOnInsert` only, so records are
+immutable), plus a `supachunk_documents_ids` collection mapping
+`doc_id → canonical_hash`. Re-ingesting a changed source repoints the mapping;
+old versions stay reachable by hash, and several `doc_id`s can share one
+identical document. The most natural fit of all the backends — storing a
+document next to your vector collection is just what MongoDB does.
 
 ### pgvector (Postgres)
 
@@ -76,6 +80,10 @@ store = SQLiteDocStore("documents.db")  # standalone persistence (stdlib sqlite3
 
 Use SQLite only when your vector database can't reasonably hold document blobs and you
 still need persistence without another service.
+
+Persistent stores (SQLite, MongoDB) serialize canonical text, the segment table and
+the cleaning report; the boundary index is deterministic and rebuilt on load, so
+stored records stay small and immune to index-format drift.
 
 ## Implementing your own
 

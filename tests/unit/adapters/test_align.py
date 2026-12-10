@@ -4,28 +4,100 @@ from __future__ import annotations
 
 import pytest
 
-pytestmark = pytest.mark.skip(reason="M3 scaffold: align() not implemented yet")
+from supachunk import (
+    AlignConfig,
+    AlignmentError,
+    CanonicalDocument,
+    ParserItem,
+    Span,
+    align,
+    build_canonical,
+)
+from supachunk.adapters.base import align_one
 
 
-def test_exact_match_for_verbatim_slices() -> None:
-    raise NotImplementedError
+def test_exact_match_for_verbatim_slices(doc: CanonicalDocument) -> None:
+    pieces = [doc.text[:50], doc.text[50:120], doc.text[120:]]
+    chunks = align(doc, pieces, doc_id="doc-1")
+    assert [c.span for c in chunks] == [Span(0, 50), Span(50, 120), Span(120, len(doc.text))]
+    assert all(c.alignment_confidence == 1.0 for c in chunks)
+    assert all(c.display_text == c.span.slice(doc.text) for c in chunks)
+    assert all(c.doc_id == "doc-1" and c.canonical_hash == doc.canonical_hash for c in chunks)
 
 
 def test_repeated_text_aligns_left_to_right() -> None:
-    raise NotImplementedError
+    doc = build_canonical(
+        [ParserItem("same words"), ParserItem("same words"), ParserItem("same words")]
+    )
+    chunks = align(doc, ["same words", "same words", "same words"], doc_id="d")
+    starts = [c.span.start for c in chunks]
+    assert starts == sorted(starts) and len(set(starts)) == 3
 
 
-def test_fuzzy_fallback_sets_alignment_confidence_below_one() -> None:
-    raise NotImplementedError
+def test_overlapping_chunks_are_supported(doc: CanonicalDocument) -> None:
+    pieces = [doc.text[0:60], doc.text[40:110]]
+    chunks = align(doc, pieces, doc_id="d")
+    assert chunks[0].span == Span(0, 60)
+    assert chunks[1].span == Span(40, 110)
 
 
-def test_alignment_failure_raises_explicit_error() -> None:
-    raise NotImplementedError
+def test_fuzzy_fallback_sets_alignment_confidence_below_one(doc: CanonicalDocument) -> None:
+    sentence = "Our pricing is usage-based."
+    mangled = "Our  pricing is\nusage-based."  # whitespace-altering splitter
+    assert mangled not in doc.text
+    chunks = align(doc, [mangled], doc_id="d")
+    assert chunks[0].display_text == sentence
+    assert 0.9 <= chunks[0].alignment_confidence < 1.0
 
 
-def test_chunk_crossing_page_break_carries_every_page(parser_items) -> None:
-    raise NotImplementedError
+def test_fuzzy_can_be_disabled(doc: CanonicalDocument) -> None:
+    with pytest.raises(AlignmentError):
+        align(
+            doc,
+            ["Our  pricing is\nusage-based."],
+            doc_id="d",
+            config=AlignConfig(allow_fuzzy=False),
+        )
 
 
-def test_pages_and_section_path_resolved_by_bisect(parser_items) -> None:
-    raise NotImplementedError
+def test_alignment_failure_raises_explicit_error(doc: CanonicalDocument) -> None:
+    with pytest.raises(AlignmentError):
+        align(doc, ["entirely absent text"], doc_id="d")
+    with pytest.raises(AlignmentError):
+        align(doc, ["   "], doc_id="d")
+
+
+def test_low_confidence_raises(doc: CanonicalDocument) -> None:
+    # Token-wise it matches, but the chunk text diverges hugely in whitespace.
+    mangled = "Our" + " " * 200 + "pricing is usage-based."
+    with pytest.raises(AlignmentError):
+        align_one(doc.text, mangled, config=AlignConfig(min_confidence=0.95))
+
+
+def test_chunk_crossing_page_break_carries_every_page(doc: CanonicalDocument) -> None:
+    start = doc.text.index("volume discounts")
+    end = doc.text.index("1M tokens") + len("1M tokens")
+    chunks = align(doc, [doc.text[start:end]], doc_id="d")
+    assert chunks[0].pages == (0, 1)
+    assert chunks[0].page_labels == ("2", "3")
+
+
+def test_pages_and_section_path_resolved_by_bisect(doc: CanonicalDocument) -> None:
+    support = doc.text.index("Support is available")
+    chunks = align(doc, [doc.text[support : support + 20]], doc_id="d")
+    assert chunks[0].section_path == ("2. Support",)
+    assert chunks[0].pages == (1,)
+
+
+def test_chunk_ids_are_deterministic(doc: CanonicalDocument) -> None:
+    pieces = [doc.text[:50]]
+    first = align(doc, pieces, doc_id="d")[0]
+    second = align(doc, pieces, doc_id="d")[0]
+    assert first.chunk_id == second.chunk_id
+
+
+def test_exact_match_after_stripping_splitter_padding(doc: CanonicalDocument) -> None:
+    padded = "Our pricing is usage-based.\n"  # trailing newline not in canonical text
+    chunks = align(doc, [padded], doc_id="d")
+    assert chunks[0].display_text == "Our pricing is usage-based."
+    assert chunks[0].alignment_confidence == 1.0

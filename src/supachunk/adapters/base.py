@@ -9,15 +9,20 @@ a page break carries every page it touches.
 
 from __future__ import annotations
 
+import difflib
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+
+from supachunk.chunk import Chunk
+from supachunk.errors import AlignmentError
+from supachunk.ids import chunk_id as _chunk_id
+from supachunk.spans import Span
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
     from supachunk.canonical import CanonicalDocument
-    from supachunk.chunk import Chunk
-    from supachunk.spans import Span
 
 __all__ = ["AlignConfig", "align", "align_one"]
 
@@ -34,20 +39,7 @@ class AlignConfig:
     min_confidence: float = 0.9
 
 
-def align(
-    doc: CanonicalDocument,
-    chunk_texts: Iterable[str],
-    *,
-    doc_id: str,
-    config: AlignConfig | None = None,
-) -> Sequence[Chunk]:
-    """Align each splitter output string to a span and build full Chunks.
-
-    Consecutive chunks are aligned left-to-right, so repeated text resolves to
-    the next unconsumed occurrence. Chunk IDs are computed here via
-    :mod:`supachunk.ids`.
-    """
-    raise NotImplementedError
+_DEFAULT_CONFIG = AlignConfig()
 
 
 def align_one(
@@ -63,4 +55,81 @@ def align_one(
     matching) for splitters that alter whitespace. Raises
     :class:`supachunk.errors.AlignmentError` below ``config.min_confidence``.
     """
-    raise NotImplementedError
+    cfg = config if config is not None else _DEFAULT_CONFIG
+    if not chunk_text.strip():
+        raise AlignmentError("cannot align an empty or whitespace-only chunk")
+
+    idx = canonical_text.find(chunk_text, search_from)
+    if idx >= 0:
+        return Span(idx, idx + len(chunk_text)), 1.0
+
+    stripped = chunk_text.strip()
+    idx = canonical_text.find(stripped, search_from)
+    if idx >= 0:
+        return Span(idx, idx + len(stripped)), 1.0
+
+    if not cfg.allow_fuzzy:
+        raise AlignmentError(
+            f"no exact match for chunk starting {stripped[:40]!r} and fuzzy alignment is disabled"
+        )
+
+    # Fuzzy fallback: match the chunk's non-whitespace tokens with any
+    # whitespace between them.
+    pattern = re.compile(r"\s+".join(re.escape(token) for token in stripped.split()))
+    match = pattern.search(canonical_text, search_from)
+    if match is None:
+        raise AlignmentError(f"could not align chunk starting {stripped[:40]!r}")
+
+    span = Span(match.start(), match.end())
+    confidence = difflib.SequenceMatcher(None, chunk_text, match.group(0)).ratio()
+    if confidence < cfg.min_confidence:
+        raise AlignmentError(
+            f"alignment confidence {confidence:.3f} below minimum "
+            f"{cfg.min_confidence} for chunk starting {stripped[:40]!r}"
+        )
+    return span, confidence
+
+
+def align(
+    doc: CanonicalDocument,
+    chunk_texts: Iterable[str],
+    *,
+    doc_id: str,
+    config: AlignConfig | None = None,
+) -> Sequence[Chunk]:
+    """Align each splitter output string to a span and build full Chunks.
+
+    Consecutive chunks are aligned left-to-right, so repeated text resolves to
+    the next unconsumed occurrence. Overlapping chunkers are supported: the
+    search cursor only requires each chunk to start after the previous chunk's
+    start. Chunk IDs are computed here via :mod:`supachunk.ids`.
+    """
+    chunks: list[Chunk] = []
+    cursor = 0
+    for text in chunk_texts:
+        span, confidence = align_one(doc.text, text, search_from=cursor, config=config)
+        cursor = span.start + 1
+
+        display_text = span.slice(doc.text)
+        segments = doc.segments.segments_in(span)
+        labels: list[str] = []
+        for seg in segments:
+            if seg.page_label is not None and seg.page_label not in labels:
+                labels.append(seg.page_label)
+        section_path = segments[0].section_path if segments else ()
+
+        chunks.append(
+            Chunk(
+                chunk_id=_chunk_id(display_text, doc.canonical_hash),
+                doc_id=doc_id,
+                canonical_hash=doc.canonical_hash,
+                span=span,
+                embed_text=display_text,
+                display_text=display_text,
+                pages=tuple(doc.segments.pages_in(span)),
+                page_labels=tuple(labels),
+                section_path=section_path,
+                alignment_confidence=confidence,
+            )
+        )
+    return chunks

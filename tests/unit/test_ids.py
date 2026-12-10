@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from supachunk.ids import ID_SCHEMA_VERSION
+from supachunk.ids import ID_SCHEMA_VERSION, canonical_hash, chunk_id, normalize_for_id
 
 GOLDEN = Path(__file__).parent.parent / "golden" / "chunk_ids_v1.json"
 
@@ -20,18 +20,34 @@ GOLDEN = Path(__file__).parent.parent / "golden" / "chunk_ids_v1.json"
 def test_golden_file_matches_current_schema_version() -> None:
     data = json.loads(GOLDEN.read_text(encoding="utf-8"))
     assert data["schema_version"] == ID_SCHEMA_VERSION
+    assert data["vectors"], "golden vectors must not be empty"
 
 
-@pytest.mark.skip(reason="M2 scaffold: chunk_id not implemented yet; golden vectors pending")
 def test_chunk_ids_match_golden_vectors() -> None:
-    raise NotImplementedError
+    data = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    for vector in data["vectors"]:
+        assert (
+            chunk_id(vector["chunk_text"], vector["canonical_hash"]) == vector["expected_chunk_id"]
+        ), f"golden vector broken for {vector['chunk_text']!r}"
 
 
-@pytest.mark.skip(reason="M2 scaffold: chunk_id not implemented yet")
 def test_id_stable_across_cosmetic_whitespace() -> None:
-    raise NotImplementedError
+    doc_hash = canonical_hash("doc")
+    assert chunk_id("some  spaced\n text", doc_hash) == chunk_id("some spaced text ", doc_hash)
+    assert chunk_id("some spaced text", doc_hash) != chunk_id("some spaced texts", doc_hash)
 
 
-@pytest.mark.skip(reason="M2 scaffold: chunk_id not implemented yet")
 def test_id_changes_with_canonical_hash_and_schema_version() -> None:
-    raise NotImplementedError
+    assert chunk_id("text", canonical_hash("a")) != chunk_id("text", canonical_hash("b"))
+    with pytest.raises(ValueError):
+        chunk_id("text", canonical_hash("a"), schema_version=999)
+
+
+def test_normalize_for_id_contract() -> None:
+    assert normalize_for_id("  a\t b\n\nc ") == "a b c"
+    assert normalize_for_id(normalize_for_id("x  y")) == normalize_for_id("x  y")
+
+
+def test_canonical_hash_is_content_only() -> None:
+    assert canonical_hash("same") == canonical_hash("same")
+    assert canonical_hash("same") != canonical_hash("different")

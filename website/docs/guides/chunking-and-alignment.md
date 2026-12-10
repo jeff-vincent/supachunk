@@ -25,16 +25,24 @@ For each chunk string, `align`:
 4. returns a full [`Chunk`](../concepts/chunks.md).
 
 Consecutive chunks align left-to-right, so repeated text resolves to the next
-unconsumed occurrence.
+unconsumed occurrence. The cursor only requires each chunk to start *after the
+previous chunk's start*, so overlap-based chunking strategies align correctly too.
+After any alignment — exact or fuzzy — the chunk's `display_text` is the canonical
+slice, not the splitter's string: canonical text stays the single text authority.
 
 ## Exact vs fuzzy alignment
 
 - **Exact** — when the splitter returns verbatim slices of its input (semchunk, most
   Chonkie chunkers), alignment is a string search and `alignment_confidence == 1.0`.
-- **Fuzzy fallback** — some splitters alter whitespace. A documented
-  whitespace-tolerant fallback finds the span and sets `alignment_confidence < 1.0`.
-- **Explicit failure** — below `min_confidence`, `align` raises `AlignmentError` rather
-  than guessing. Silent misalignment would corrupt every downstream feature.
+  Splitters that only add leading/trailing whitespace also align exactly, via a
+  stripped second pass.
+- **Fuzzy fallback** — some splitters alter interior whitespace. A documented
+  whitespace-tolerant fallback (the chunk's tokens matched with any whitespace
+  between them) finds the span; confidence is the similarity ratio between the
+  chunk text and the matched canonical slice, so `alignment_confidence < 1.0`.
+- **Explicit failure** — below `min_confidence` (default 0.9), `align` raises
+  `AlignmentError` rather than guessing. Silent misalignment would corrupt every
+  downstream feature.
 
 ```python
 from supachunk import AlignConfig

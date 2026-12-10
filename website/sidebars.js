@@ -49,6 +49,7 @@ const sidebars = {
         'api/errors',
       ],
     },
+    'design-decisions',
     'roadmap',
     'contributing',
   ],

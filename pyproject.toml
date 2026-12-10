@@ -45,6 +45,8 @@ dev = [
   "hypothesis",
   "ruff",
   "mypy",
+  "mongomock",
+  "semchunk",
 ]
 
 [tool.hatch.build.targets.wheel]

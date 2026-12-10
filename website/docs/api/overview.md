@@ -65,7 +65,8 @@ from supachunk import (
 
 The package is fully typed (`py.typed`) and checked with strict mypy.
 
-:::caution Pre-alpha
-Signatures below are the target API; implementation lands per the
+:::info Status
+The v0.1 core is implemented. Chonkie and LangChain adapters and the
+pgvector/Qdrant/Chroma stores are stubs pending their milestones — see the
 [roadmap](../roadmap.md).
 :::

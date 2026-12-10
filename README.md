@@ -8,8 +8,10 @@ assembly). Every chunk gets a stable identity and an exact position in one canon
 text; position then drives stitching, labelling, stable IDs and lint — deterministically,
 with no LLM calls and zero required dependencies.
 
-> Status: pre-alpha scaffold. The API below is the target shape from the
-> [product spec](./spec.md); most functions are not implemented yet.
+> Status: core v0.1 implemented (canonical builder, cleaning, alignment, IDs,
+> memory/SQLite/MongoDB stores, semchunk adapter, `stitch()`). Chonkie and
+> LangChain adapters and the pgvector/Qdrant/Chroma stores are still stubs —
+> see the [spec](./spec.md) and roadmap.
 
 ## Install
 

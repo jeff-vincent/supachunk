@@ -6,11 +6,16 @@ sidebar_position: 4
 
 # Chunk IDs
 
-supachunk chunk IDs are **deterministic, content-derived and versioned**:
+supachunk chunk IDs are **deterministic, content-derived and versioned**. The
+schema-v1 recipe:
 
 ```text
-chunk_id = hash(normalize(chunk_text), canonical_hash, ID_SCHEMA_VERSION)
+chunk_id = sha256("supachunk-id" \0 "1" \0 canonical_hash \0 normalize(chunk_text))
 ```
+
+where `normalize` collapses whitespace runs to single spaces and strips the
+ends. The full hex digest is used — no truncation. Unknown schema versions
+raise `ValueError` instead of guessing.
 
 ## Why content-derived?
 
@@ -27,8 +32,8 @@ IDs:
 ## Normalization
 
 Chunk text is normalized before hashing so IDs survive *cosmetic* whitespace
-differences but nothing else. The normalization recipe is documented and frozen per
-schema version.
+differences but nothing else. For schema v1 that means whitespace collapsing
+and stripping only — case, punctuation and Unicode form all change the ID.
 
 ## Schema versioning and golden vectors
 

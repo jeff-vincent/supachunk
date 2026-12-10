@@ -63,8 +63,9 @@ Token budget enforcement (`budget_tokens`) counts **labels included** and drops 
 passages* from the low-score end — never truncating a passage mid-way, which would
 reintroduce exactly the fragment problem stitching exists to fix.
 
-By default tokens are counted with a built-in heuristic; pass `token_counter` to count
-with your model's real tokenizer. Embed-model profiles (v0.2) make this automatic.
+By default tokens are estimated with a documented heuristic (`ceil(len/4)` —
+roughly four characters per token); pass `token_counter` to count with your
+model's real tokenizer. Embed-model profiles (v0.2) make this automatic.
 
 ### 6. Render
 

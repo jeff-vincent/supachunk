@@ -29,7 +29,9 @@ All take **your existing client** — supachunk never opens connections.
 
 ```python
 MongoDocStore(database, *, collection="supachunk_documents", ensure_indexes=True)
-# database: pymongo.database.Database. One doc per canonical_hash (_id), unique doc_id index.
+# database: pymongo.database.Database (mongomock works in tests). Two collections:
+# <collection> keyed by _id=canonical_hash (immutable records), and
+# <collection>_ids mapping doc_id -> canonical_hash (repointed on re-ingest).
 
 PgvectorDocStore(connection, *, table="supachunk_documents", ensure_schema=True)
 # connection: any DB-API 2.0 connection. Also: create_table().
