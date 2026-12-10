@@ -94,10 +94,14 @@ Three stages, strongest first:
 1. **Exact** `str.find` from the cursor.
 2. **Stripped exact** — splitters that only add leading/trailing whitespace
    still get confidence 1.0.
-3. **Fuzzy**: the chunk's non-whitespace tokens joined by `\s+` as a regex;
-   confidence is `difflib.SequenceMatcher` ratio between the chunk text and
-   the matched canonical slice, floor-checked against `min_confidence`
-   (default 0.9).
+3. **Fuzzy**: the chunk's non-whitespace tokens joined by `\s+` as a regex.
+   Tokens match verbatim by construction, so a fuzzy match differs from the
+   canonical slice only in whitespace; it carries a fixed confidence of
+   **0.99** — below 1.0 to signal non-verbatim alignment, floor-checked
+   against `min_confidence` (default 0.9). (An earlier draft scored a raw
+   `SequenceMatcher` ratio here; the benchmark suite showed tab-mangling
+   splitters failing token-identical alignments, which is why the semantics
+   changed.)
 
 The left-to-right cursor advances to `previous_start + 1`, not `previous_end` —
 so repeated text resolves in order *and* overlapping chunkers work.
