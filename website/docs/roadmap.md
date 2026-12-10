@@ -18,17 +18,19 @@ supachunk ships in milestones; the versioned scope comes from the
 | **M3** | semchunk, Chonkie and LangChain adapters (exact + fuzzy alignment; Chonkie native offsets trusted only after verification) |
 | **M4** | All six stores — memory, SQLite, MongoDB, pgvector, Qdrant, Chroma — behind one contract test suite; `stitch()` with bridging, snapping, ordering, budgets, labels |
 | **M4.5** | Comparative benchmark suite (`benchmarks/`): naive-vs-supachunk flows on MongoDB Atlas Local with voyage-4-nano — found and fixed the fuzzy-confidence bug, produced the evidence-backed items below |
-| **M5** | Adapter/store breadth completing M3 and M4 — **v0.1 feature-complete** |
+| **M5** | Adapter/store breadth completing M3 and M4 — **released as v0.1.0** |
+| **M6** | Benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window baselines, multi-seed variance, content-hash stability control, real-corpus harness with verbatim gold evidence. Verdict: sentence-window matches/beats supachunk on containment at ~3× the tokens with heavy furniture leakage — the claim is token-efficient, labelled, exact context. Produced ID schema v2 and the Policy admission knobs. |
 
 ## Next (toward v0.2)
 
-- **M6 — differentiation evidence**: real-corpus benchmark against a
-  small-to-big retriever baseline (ParentDocumentRetriever / LlamaIndex
-  auto-merging) with natural questions; results gate how hard v0.2 leans on
-  stitching claims.
-- **M7 — benchmark-driven stitch hardening**: passage admission policy
-  (score floor, per-document cap — from the distractor-healing finding),
-  footnote links (promoted from P2 on the 40%-parity finding), explain mode.
+- **M7 — benchmark-driven stitch hardening**: footnote links (every flow
+  stuck at 30% parity on footnote-held values), explain mode, and widening
+  fuzzy alignment toward content-normalizing splitters (currently loud
+  failure by design). The passage admission knobs (`relative_score_floor`,
+  `max_passages_per_doc`) already landed with M6.
+- **M7.5 — LLM-judged evaluation**: larger real corpus with end-to-end
+  answer accuracy; containment proves the evidence arrived, not that models
+  answer correctly from it.
 - **M8 — agent ergonomics**: label handles (`[1]`), the `read_passage`
   resolver tool, citation validation.
 - **M9**: embed-model profiles, chunk lint, embed/LLM text templating,

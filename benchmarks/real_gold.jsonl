@@ -1,0 +1,6 @@
+{"query": "In FastAPI, when a third party library does not support await, how should I declare my path operation functions?", "doc_id": "async", "required_phrases": ["doesn't have support for using"]}
+{"query": "What does FastAPI call operations whose execution time is mostly spent waiting for input and output?", "doc_id": "async", "required_phrases": ["\"I/O bound\" operations"]}
+{"query": "Is concurrency the same thing as parallelism according to the FastAPI docs?", "doc_id": "async", "required_phrases": ["It is different from **\"parallelism\"**"]}
+{"query": "What separates the query key-value pairs in a URL?", "doc_id": "query-params", "required_phrases": ["separated by `&` characters"]}
+{"query": "What happens to query parameters when you declare them with Python types in FastAPI?", "doc_id": "query-params", "required_phrases": ["they are converted to that type and validated against it"]}
+{"query": "How do you make a query parameter required in FastAPI?", "doc_id": "query-params", "required_phrases": ["you can just not declare any default value"]}

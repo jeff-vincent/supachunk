@@ -98,13 +98,14 @@ def _filler(rng: random.Random, topic: str) -> str:
     return f"{rng.choice(openers)} regarding {topic}, {rng.choice(middles)}."
 
 
-def _values(i: int) -> dict[str, str]:
+def _values(i: int, seed: int) -> dict[str, str]:
+    base = i + 3 * (seed % 5)
     return {
-        "flow": f"{110 + 7 * i} liters per minute",
-        "torque": f"{12 + 3 * i} newton meters",
-        "interval": f"{250 + 50 * i} operating hours",
-        "warranty_code": f"EW-{1000 + 17 * i}",
-        "months": f"for {12 + 2 * i} months",
+        "flow": f"{110 + 7 * base} liters per minute",
+        "torque": f"{12 + 3 * base} newton meters",
+        "interval": f"{250 + 50 * base} operating hours",
+        "warranty_code": f"EW-{1000 + 17 * base}",
+        "months": f"for {12 + 2 * base} months",
     }
 
 
@@ -112,11 +113,11 @@ def build_corpus(num_docs: int = 10, seed: int = 7) -> tuple[list[BenchDoc], lis
     rng = random.Random(seed)
     docs: list[BenchDoc] = []
     queries: list[BenchQuery] = []
-    all_values = [_values(i) for i in range(num_docs)]
+    all_values = [_values(i, seed) for i in range(num_docs)]
 
     for i in range(num_docs):
-        product = f"{_NAMES[i % len(_NAMES)]}-{i + 3} {_UNITS[i % len(_UNITS)]}"
-        doc_id = f"doc-{i}"
+        product = f"{_NAMES[(i + seed) % len(_NAMES)]}-{i + 3} {_UNITS[(i + seed) % len(_UNITS)]}"
+        doc_id = f"doc-s{seed}-{i}"
         val = all_values[i]
 
         intro = (

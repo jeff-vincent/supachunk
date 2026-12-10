@@ -7,6 +7,7 @@ token budget. They differ only in the layer supachunk provides.
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -171,3 +172,121 @@ class SupachunkFlow:
 
 def contains_answer(context: str, query: BenchQuery) -> bool:
     return all(phrase in context for phrase in query.required_phrases)
+
+
+class CleanedBaselineFlow(BaselineFlow):
+    """Control: supachunk's cleaner, nothing else. Canonical text is chunked
+    naively and joined score-first — isolating stitching from cleaning."""
+
+    name = "cleaned-baseline"
+
+    def __init__(self, db: Any, *, chunk_words: int = CHUNK_WORDS, suffix: str = "") -> None:
+        super().__init__(db, chunk_words=chunk_words, suffix=suffix)
+        self.coll = db[f"bench_cleaned_chunks{suffix}"]
+
+    def ingest(self, docs: Sequence[BenchDoc], encode: Encoder) -> IngestStats:
+        chunker = make_chunker(self.chunk_words)
+        started = time.monotonic()
+        records: list[dict[str, Any]] = []
+        for doc in docs:
+            canonical = build_canonical(doc.items)  # same cleaner as supachunk
+            for seq, chunk_text in enumerate(chunker(canonical.text)):
+                records.append({"doc_id": doc.doc_id, "seq": seq, "text": chunk_text})
+        vectors = encode([r["text"] for r in records])
+        for record, vector in zip(records, vectors, strict=True):
+            record["embedding"] = vector
+        self.coll.insert_many(records)
+        return IngestStats(time.monotonic() - started, len(records))
+
+
+class NeighborExpansionFlow(BaselineFlow):
+    """Small-to-big stand-in: naive chunks, but each hit is expanded with its
+    stored +/-1 sequence neighbours at query time (parent-document style)."""
+
+    name = "neighbor"
+
+    def __init__(self, db: Any, *, chunk_words: int = CHUNK_WORDS, suffix: str = "") -> None:
+        super().__init__(db, chunk_words=chunk_words, suffix=suffix)
+        self.coll = db[f"bench_neighbor_chunks{suffix}"]
+
+    def assemble(self, hits: list[dict[str, Any]], budget_tokens: int) -> str:
+        groups: list[tuple[float, str]] = []
+        for hit in sorted(hits, key=lambda h: -h["score"]):
+            wanted = [hit["seq"] - 1, hit["seq"], hit["seq"] + 1]
+            neighbours = list(
+                self.coll.find(
+                    {"doc_id": hit["doc_id"], "seq": {"$in": wanted}}, {"embedding": 0}
+                ).sort("seq", 1)
+            )
+            groups.append((hit["score"], "\n".join(n["text"] for n in neighbours)))
+        parts: list[str] = []
+        used = 0
+        seen: set[str] = set()
+        for _, text in groups:
+            if text in seen:
+                continue
+            cost = approx_tokens(text)
+            if used + cost > budget_tokens:
+                continue
+            seen.add(text)
+            parts.append(text)
+            used += cost
+        return "\n\n".join(parts)
+
+
+class SentenceWindowFlow:
+    """Sentence-window retriever stand-in: one embedding per sentence, each
+    stored with a +/-2-sentence window that replaces it at query time."""
+
+    name = "sentence-window"
+    window = 2
+
+    _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\u201c\"'(\[])")
+
+    def __init__(self, db: Any, *, suffix: str = "") -> None:
+        self.coll = db[f"bench_sentence_window{suffix}"]
+
+    def _sentences(self, text: str) -> list[str]:
+        flat = " ".join(text.split())
+        return [s for s in self._SENTENCE_BREAK.split(flat) if s]
+
+    def ingest(self, docs: Sequence[BenchDoc], encode: Encoder) -> IngestStats:
+        started = time.monotonic()
+        records: list[dict[str, Any]] = []
+        for doc in docs:
+            sentences = self._sentences("\n".join(doc.raw_pages))
+            for i, sentence in enumerate(sentences):
+                lo = max(0, i - self.window)
+                hi = min(len(sentences), i + self.window + 1)
+                records.append(
+                    {
+                        "doc_id": doc.doc_id,
+                        "seq": i,
+                        "text": sentence,
+                        "window": " ".join(sentences[lo:hi]),
+                    }
+                )
+        vectors = encode([r["text"] for r in records])
+        for record, vector in zip(records, vectors, strict=True):
+            record["embedding"] = vector
+        self.coll.insert_many(records)
+        return IngestStats(time.monotonic() - started, len(records))
+
+    def assemble(self, hits: list[dict[str, Any]], budget_tokens: int) -> str:
+        parts: list[str] = []
+        used = 0
+        seen: set[str] = set()
+        for hit in sorted(hits, key=lambda h: -h["score"]):
+            text = hit["window"]
+            if text in seen:
+                continue
+            cost = approx_tokens(text)
+            if used + cost > budget_tokens:
+                continue
+            seen.add(text)
+            parts.append(text)
+            used += cost
+        return "\n\n".join(parts)
+
+    def query(self, query_vector: list[float], k: int, budget_tokens: int) -> str:
+        return self.assemble(vector_search(self.coll, query_vector, k), budget_tokens)

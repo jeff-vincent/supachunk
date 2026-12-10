@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "description": "Golden vectors for deterministic chunk IDs (schema v2: occurrence ordinal). Never edit: bump ID_SCHEMA_VERSION and add a new file instead.",
+  "vectors": [
+    {
+      "chunk_text": "Hello, world.",
+      "canonical_hash": "f8c3bf62a9aa3e6fc1619c250e48abe7519373d3edf41be62eb5dc45199af2ef",
+      "occurrence": 0,
+      "expected_chunk_id": "7f2aed8a36258760b2ffc97a0c16a1459a12ad169dab2fdd1db2c2b041cf8a9a"
+    },
+    {
+      "chunk_text": "Hello, world.",
+      "canonical_hash": "f8c3bf62a9aa3e6fc1619c250e48abe7519373d3edf41be62eb5dc45199af2ef",
+      "occurrence": 1,
+      "expected_chunk_id": "c12ad2a937755ba8234d6eba73e84d4acae60a2cf08ac50fd8f6033da26fbef3"
+    },
+    {
+      "chunk_text": "Discounts  apply\n from 1M tokens.",
+      "canonical_hash": "fc953628cc4baf8bf22fd314d9856b74eb2bfc6c15292d9d61c4b9c6c7fd5433",
+      "occurrence": 0,
+      "expected_chunk_id": "a68c8c67810525539786630ccefbd790eaa46750fb579ac307c9a087a0ff3f77"
+    },
+    {
+      "chunk_text": "Ünïcödé — em-dash and café",
+      "canonical_hash": "f8d2b14e33977198abaf7b045410c305c76fd67785a9b57848c66aaca7e2c7a4",
+      "occurrence": 0,
+      "expected_chunk_id": "e91d6b7a98f85fa13672836bbcb90e8291f87323969d8c4555137b1a0a3caa2c"
+    },
+    {
+      "chunk_text": "",
+      "canonical_hash": "c664e3b9dcbdbc189aa3459ef0fcc6b81af7cbfa62dc1d817adcd6e0d8b44dc0",
+      "occurrence": 2,
+      "expected_chunk_id": "4d4679c60b99d679cc8363e5399e9a45c09671eae209ac2bec4e9ebcaa14b8ba"
+    }
+  ]
+}

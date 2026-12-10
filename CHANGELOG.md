@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Policy.relative_score_floor` and `Policy.max_passages_per_doc` — passage
+  admission knobs for trading recall against attribution precision
+  (benchmark-driven: healing surfaces wrong-document values; a 0.95 floor cut
+  confusion from 56% to 28% at ~2 points of containment).
+- M6 benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window
+  baselines, multi-seed variance, content-mangler alignment stress,
+  edit-position-controlled stability with a content-hash-identity control,
+  and a real-corpus harness (pinned FastAPI docs + verbatim gold evidence).
+
+### Changed
+
+- Chunk ID schema v2: IDs now include an occurrence ordinal among
+  identical-text chunks within a document, so repeated boilerplate no longer
+  collides (ID-keyed upserts previously dropped locations silently). Schema
+  v1 remains available via `chunk_id(..., schema_version=1)`; golden vectors
+  exist for both versions.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

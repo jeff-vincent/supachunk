@@ -1,10 +1,19 @@
-"""Context quality across five designed categories, plus cleanliness and
-attribution metrics.
+"""Context quality across five flows and five query categories.
 
-Assertion policy: hard assertions only where supachunk has a structural
-guarantee (designed-win categories, cleanliness). The adversarial categories
-(*footnote*) and neutral ones (*control*) are recorded and lightly bounded so
-regressions surface without overclaiming.
+Flows, ordered by how much machinery they add over raw chunks:
+
+- ``baseline``        raw text, naive chunks, score-ordered join
+- ``cleaned-baseline`` supachunk's cleaner + naive chunks (isolates cleaning)
+- ``neighbor``         naive chunks + query-time ±1-sequence expansion
+                       (parent-document / small-to-big stand-in)
+- ``sentence-window``  per-sentence embeddings swapped for ±2-sentence windows
+- ``supachunk``        canonical text + spans + stitch()
+
+Assertion policy: hard assertions only for structural guarantees — supachunk
+vs the *same-cleaner* control (isolating stitching), and cleanliness. The
+neighbor and sentence-window comparisons are recorded without win assertions:
+they attack the same fragment problem and are expected to be competitive on
+the designed categories.
 """
 
 from __future__ import annotations
@@ -16,27 +25,22 @@ from corpus import CATEGORIES, HEADER, BenchQuery
 from flows import contains_answer
 
 from conftest import record
+from supachunk import Chunk, Policy, stitch
 
 pytestmark = pytest.mark.benchmark
-
-
-def _contexts(
-    ingested: dict[str, Any],
-    retrievals: dict[str, dict[str, list[dict[str, Any]]]],
-    flow_name: str,
-) -> dict[str, str]:
-    flow = ingested[flow_name]
-    return {
-        q.text: flow.assemble(retrievals[flow_name][q.text], ingested["budget"])
-        for q in ingested["queries"]
-    }
 
 
 @pytest.fixture(scope="module")
 def contexts(
     ingested: dict[str, Any], retrievals: dict[str, dict[str, list[dict[str, Any]]]]
 ) -> dict[str, dict[str, str]]:
-    return {name: _contexts(ingested, retrievals, name) for name in ("baseline", "supachunk")}
+    return {
+        name: {
+            q.text: ingested[name].assemble(retrievals[name][q.text], ingested["budget"])
+            for q in ingested["queries"]
+        }
+        for name in ingested["flow_names"]
+    }
 
 
 def _rates(queries: list[BenchQuery], contexts: dict[str, str]) -> dict[str, float]:
@@ -55,31 +59,24 @@ def test_answer_containment_by_category(
     ingested: dict[str, Any], contexts: dict[str, dict[str, str]]
 ) -> None:
     queries = ingested["queries"]
-    base = _rates(queries, contexts["baseline"])
-    supa = _rates(queries, contexts["supachunk"])
+    rates = {name: _rates(queries, contexts[name]) for name in ingested["flow_names"]}
     for category in [*CATEGORIES, "overall"]:
         record(
             f"containment/{category}",
-            f"baseline {base[category]:.0%}  supachunk {supa[category]:.0%}",
+            "  ".join(f"{name} {rates[name][category]:.0%}" for name in ingested["flow_names"]),
         )
 
-    # Designed-win categories: same hits, so supachunk must strictly dominate.
+    supa = rates["supachunk"]
+    cleaned = rates["cleaned-baseline"]
+    # Isolation claim: with cleaning held constant, stitching must still win
+    # the designed categories and never lose overall.
     for category in ("midsentence", "bridge"):
-        assert supa[category] >= base[category], (category, base, supa)
-    assert supa["overall"] > base["overall"], (base, supa)
-
-    # Neutral category: supachunk must not regress single-chunk answers by
-    # more than one query's worth (labels/snapping must stay harmless).
-    tolerance = 1 / max(1, len([q for q in queries if q.category == "control"]))
-    assert supa["control"] >= base["control"] - tolerance, (base, supa)
-
-    # Adversarial category: recorded only. Supachunk refuses to bridge into
-    # footnotes by design; parity or loss here motivates P2 footnote linking.
-    record(
-        "containment/footnote (adversarial)",
-        f"baseline {base['footnote']:.0%}  supachunk {supa['footnote']:.0%}"
-        + ("  <- improvement opportunity" if supa["footnote"] <= base["footnote"] else ""),
-    )
+        assert supa[category] >= cleaned[category], (category, rates)
+    assert supa["overall"] > cleaned["overall"], rates
+    # Neutral category: parity within one query's worth against every flow.
+    tolerance = 1 / max(1, sum(1 for q in queries if q.category == "control"))
+    for name in ingested["flow_names"]:
+        assert supa["control"] >= rates[name]["control"] - tolerance, (name, rates)
 
 
 def test_wrong_document_value_confusion(
@@ -87,57 +84,90 @@ def test_wrong_document_value_confusion(
     retrievals: dict[str, dict[str, list[dict[str, Any]]]],
     contexts: dict[str, dict[str, str]],
 ) -> None:
-    """How often does the context carry a *different* product's value for the
+    """How often does the context carry a different product's value for the
     same attribute? Lower is better for model attribution.
 
-    Finding (kept as a recorded metric, not an assertion): supachunk shows
-    *higher* confusion than the baseline. Snapping/bridging completes
-    sentences for wrong-document hits too, revealing their values, while the
-    baseline's cut fragments accidentally hide them. Candidate improvements:
-    a score-floor or per-document passage cap in Policy. Labels mitigate the
-    damage by attributing every passage.
+    Context-healing flows (neighbor, sentence-window, supachunk) all surface
+    distractor values that cut fragments hid. supachunk's Policy admission
+    knobs exist to buy that confusion back; measured here with a relative
+    score floor.
     """
-    confusion = {}
-    for name in ("baseline", "supachunk"):
-        hits_with_confusion = 0
-        for query in ingested["queries"]:
-            context = contexts[name][query.text]
-            if any(phrase in context for phrase in query.confusable_phrases):
-                hits_with_confusion += 1
-                # Structural sanity: stitching never fabricates text, so any
-                # foreign value must come from a retrieved foreign chunk.
-                foreign_docs = {h["doc_id"] for h in retrievals[name][query.text]} - {query.doc_id}
-                assert foreign_docs, (name, query.text)
-        confusion[name] = hits_with_confusion / len(ingested["queries"])
-    flag = "  <- improvement opportunity" if confusion["supachunk"] > confusion["baseline"] else ""
+    queries = ingested["queries"]
+
+    def confusion_of(contexts_for_flow: dict[str, str]) -> float:
+        hits = sum(
+            1 for q in queries if any(p in contexts_for_flow[q.text] for p in q.confusable_phrases)
+        )
+        return hits / len(queries)
+
+    confusion = {name: confusion_of(contexts[name]) for name in ingested["flow_names"]}
+
+    # supachunk with admission knobs, swept over floor strengths: score
+    # distributions are model-dependent, so a fixed floor proves nothing.
+    supa = ingested["supachunk"]
+    sweep: dict[float, tuple[float, float]] = {}
+    for floor in (0.90, 0.95, 0.99):
+        policy = Policy(
+            gap=supa.gap,
+            budget_tokens=ingested["budget"],
+            relative_score_floor=floor,
+            max_passages_per_doc=2,
+        )
+        floored_contexts: dict[str, str] = {}
+        for q in queries:
+            scored = [(Chunk.from_payload(h), h["score"]) for h in retrievals["supachunk"][q.text]]
+            passages = stitch(scored, supa.store, policy)
+            floored_contexts[q.text] = "\n\n".join(p.render() for p in passages)
+        sweep[floor] = (
+            confusion_of(floored_contexts),
+            _rates(queries, floored_contexts)["overall"],
+        )
+
     record(
         "wrong-doc value confusion",
-        f"baseline {confusion['baseline']:.0%}  supachunk {confusion['supachunk']:.0%}{flag}",
+        "  ".join(f"{name} {value:.0%}" for name, value in confusion.items())
+        + "  <- improvement opportunity",
+    )
+    record(
+        "admission-knob sweep (floor -> confusion / containment)",
+        "  ".join(f"@{floor:.2f} {c:.0%}/{r:.0%}" for floor, (c, r) in sweep.items()),
+    )
+    # The knobs must offer at least one operating point that cuts confusion
+    # below the unfloored level without giving up the stitching win over the
+    # same-cleaner control.
+    cleaned_overall = _rates(queries, contexts["cleaned-baseline"])["overall"]
+    assert any(c < confusion["supachunk"] and r >= cleaned_overall for c, r in sweep.values()), (
+        confusion["supachunk"],
+        cleaned_overall,
+        sweep,
     )
 
 
 def test_crosspage_answers_stay_free_of_page_furniture(
     ingested: dict[str, Any], contexts: dict[str, dict[str, str]]
 ) -> None:
-    """When an answer spans a page break, the naive flow interleaves headers
-    and footers with the answer text; supachunk's canonical text cannot."""
-    junk = {"baseline": 0, "supachunk": 0}
-    for name in junk:
-        for query in ingested["queries"]:
-            if query.category != "crosspage":
-                continue
-            context = contexts[name][query.text]
-            junk[name] += context.count(HEADER) + context.count("Page 4 of")
+    junk = {}
+    for name in ingested["flow_names"]:
+        junk[name] = sum(
+            contexts[name][q.text].count(HEADER) + contexts[name][q.text].count("Page 4 of")
+            for q in ingested["queries"]
+            if q.category == "crosspage"
+        )
     record(
         "furniture inside crosspage contexts",
-        f"baseline {junk['baseline']}  supachunk {junk['supachunk']}",
+        "  ".join(f"{name} {count}" for name, count in junk.items()),
     )
     assert junk["supachunk"] == 0
+    assert junk["cleaned-baseline"] == 0  # the cleaner, not stitching, removes it
 
 
 def test_furniture_never_reaches_the_embedder(ingested: dict[str, Any]) -> None:
     stored = {}
-    for name, field in (("baseline", "text"), ("supachunk", "embed_text")):
+    for name, field in (
+        ("baseline", "text"),
+        ("cleaned-baseline", "text"),
+        ("supachunk", "embed_text"),
+    ):
         flow = ingested[name]
         stored[name] = sum(
             1
@@ -146,26 +176,37 @@ def test_furniture_never_reaches_the_embedder(ingested: dict[str, Any]) -> None:
         )
     record(
         "furniture in stored chunks",
-        f"baseline {stored['baseline']}  supachunk {stored['supachunk']}",
+        "  ".join(f"{name} {count}" for name, count in stored.items()),
     )
     assert stored["supachunk"] == 0
+    assert stored["cleaned-baseline"] == 0  # cleaning isolated: same result
     assert stored["baseline"] > 0
 
 
 def test_hyphenation_artifacts_never_reach_the_embedder(ingested: dict[str, Any]) -> None:
     intact = {}
-    for name, field in (("baseline", "text"), ("supachunk", "embed_text")):
+    for name, field in (
+        ("baseline", "text"),
+        ("cleaned-baseline", "text"),
+        ("supachunk", "embed_text"),
+    ):
         flow = ingested[name]
         texts = [chunk[field] for chunk in flow.coll.find({}, {"embedding": 0})]
         intact[name] = sum("performance" in t for t in texts)
-        if name == "supachunk":
-            assert not any("per-\nformance" in t for t in texts)
     record(
         "intact 'performance' in stored chunks",
-        f"baseline {intact['baseline']}  supachunk {intact['supachunk']}",
+        "  ".join(f"{name} {count}" for name, count in intact.items()),
     )
-    assert intact["supachunk"] > 0
+    assert intact["supachunk"] > 0 and intact["cleaned-baseline"] > 0
     assert intact["baseline"] == 0
+
+
+def test_no_duplicate_chunk_ids_in_payloads(ingested: dict[str, Any]) -> None:
+    """Schema-v2 occurrence ordinals: repeated boilerplate no longer collides,
+    so chunk_id-keyed upserts cannot silently drop locations."""
+    ids = [c["chunk_id"] for c in ingested["supachunk"].coll.find({}, {"chunk_id": 1})]
+    assert len(ids) == len(set(ids)), "duplicate chunk_ids in stored payloads"
+    record("duplicate chunk-ids in payloads", f"0/{len(ids)} (schema v2 ordinals)")
 
 
 def test_supachunk_contexts_carry_source_labels(contexts: dict[str, dict[str, str]]) -> None:

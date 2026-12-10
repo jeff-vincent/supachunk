@@ -13,7 +13,15 @@ from typing import Any
 
 import pytest
 from corpus import build_corpus
-from flows import BaselineFlow, IngestStats, SupachunkFlow, ensure_vector_index
+from flows import (
+    BaselineFlow,
+    CleanedBaselineFlow,
+    IngestStats,
+    NeighborExpansionFlow,
+    SentenceWindowFlow,
+    SupachunkFlow,
+    ensure_vector_index,
+)
 
 MODEL_NAME = os.environ.get("SUPACHUNK_BENCH_MODEL", "MongoDB/voyage-4-nano")
 NUM_DOCS = int(os.environ.get("SUPACHUNK_BENCH_DOCS", "10"))
@@ -127,20 +135,30 @@ def corpus() -> Any:
 
 @pytest.fixture(scope="session")
 def ingested(db: Any, embedder: Any, corpus: Any) -> dict[str, Any]:
-    """Ingest the corpus through both flows once, build vector indexes."""
+    """Ingest the corpus through every flow once, build vector indexes."""
     docs, queries = corpus
     encode_docs = _encoder(embedder, "document")
     encode_query = _encoder(embedder, "query")
 
     baseline = BaselineFlow(db)
+    cleaned = CleanedBaselineFlow(db)
+    sentence_window = SentenceWindowFlow(db)
     supa = SupachunkFlow(db)
+    neighbor = NeighborExpansionFlow(db)
+
     stats: dict[str, IngestStats] = {
         baseline.name: baseline.ingest(docs, encode_docs),
+        cleaned.name: cleaned.ingest(docs, encode_docs),
+        sentence_window.name: sentence_window.ingest(docs, encode_docs),
         supa.name: supa.ingest(docs, encode_docs),
     }
+    # The neighbor flow shares the naive baseline's chunks and index; it only
+    # differs at assembly time (+/-1 seq expansion).
+    neighbor.coll = baseline.coll
+
     dimensions = len(encode_query(["probe"])[0])
-    ensure_vector_index(baseline.coll, dimensions)
-    ensure_vector_index(supa.coll, dimensions)
+    for flow in (baseline, cleaned, sentence_window, supa):
+        ensure_vector_index(flow.coll, dimensions)
 
     for name, stat in stats.items():
         record(f"ingest ({name})", f"{stat.chunk_count} chunks in {stat.seconds:.2f}s")
@@ -148,9 +166,10 @@ def ingested(db: Any, embedder: Any, corpus: Any) -> dict[str, Any]:
 
     vectors = encode_query([q.text for q in queries])
     query_vectors = {q.text: v for q, v in zip(queries, vectors, strict=True)}
+    flows = {f.name: f for f in (baseline, cleaned, neighbor, sentence_window, supa)}
     return {
-        "baseline": baseline,
-        "supachunk": supa,
+        **flows,
+        "flow_names": list(flows),
         "docs": docs,
         "queries": queries,
         "query_vectors": query_vectors,
@@ -166,7 +185,7 @@ def retrievals(ingested: dict[str, Any]) -> dict[str, dict[str, list[dict[str, A
     from flows import vector_search
 
     out: dict[str, dict[str, list[dict[str, Any]]]] = {}
-    for name in ("baseline", "supachunk"):
+    for name in ingested["flow_names"]:
         flow = ingested[name]
         out[name] = {
             q.text: vector_search(flow.coll, ingested["query_vectors"][q.text], ingested["k"])

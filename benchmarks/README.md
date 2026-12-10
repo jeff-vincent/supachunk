@@ -1,120 +1,106 @@
-# Benchmarks: supachunk vs. a naive pipeline
+# Benchmarks: supachunk against serious baselines
 
-Parallel-flow benchmarks that validate supachunk's usefulness — and hunt for
-its weaknesses — before more stores and adapters get built (spec section 11:
-*"benchmark before building P1"*). The same synthetic corpus and the same
-queries run through two pipelines; only the layer supachunk provides differs:
+Comparative benchmarks designed to let supachunk both shine and lose. The
+same corpora and queries run through five flows; only the
+preprocessing/assembly layer differs:
 
-| | Baseline (no supachunk) | supachunk |
-| --- | --- | --- |
-| Ingest | raw page text joined, semchunk, `{text, doc_id, seq}` payloads | `build_canonical` → `align` → span payloads + `MongoDocStore` |
-| Store | MongoDB Atlas Local (Docker), `$vectorSearch` | same database, same index settings |
-| Embeddings | voyage-4-nano via sentence-transformers | same model, same chunk size |
-| Query | top-k hits, texts joined score-first under a token budget | top-k hits, `stitch()` under the same budget |
+| Flow | What it is |
+| --- | --- |
+| `baseline` | raw page text, naive chunks, score-ordered join — what most pipelines ship |
+| `cleaned-baseline` | supachunk's cleaner + naive chunks — **isolates cleaning from stitching** |
+| `neighbor` | naive chunks expanded with ±1 stored neighbours at query time — parent-document / small-to-big stand-in |
+| `sentence-window` | per-sentence embeddings swapped for ±2-sentence windows — LlamaIndex-style |
+| `supachunk` | canonical text + spans + `stitch()` |
 
-## Query categories
+Shared across all flows: corpus, semchunk settings, voyage-4-nano embeddings,
+MongoDB Atlas Local (Docker) with `$vectorSearch`, top-k and the token budget.
 
-Five per document — designed wins, neutral controls, and designed losses:
+Two corpora:
 
-| Category | Design | Expectation |
-| --- | --- | --- |
-| `midsentence` | value past a mid-sentence chunk cut | supachunk wins via sentence snapping |
-| `bridge` | value stranded between two retrieved neighbours | supachunk wins via gap bridging |
-| `control` | compact fact inside one chunk | parity; any supachunk loss is a bug |
-| `footnote` | value in a footnote stitching refuses to bridge into | adversarial; parity or loss, motivates P2 footnote linking |
-| `crosspage` | sentence split across a page break | parity on containment; baseline interleaves furniture with the answer |
-
-Plus: duplicated safety-warning paragraphs (ID-collision probe), shared legal
-boilerplate (retrieval noise), page furniture and a hyphenation artifact.
-
-## Modules
-
-- `test_quality.py` — containment per category, wrong-document value
-  confusion, furniture/artifact leakage, crosspage cleanliness (Docker + model)
-- `test_budget.py` — budget sweep (cost of labels under pressure) and gap
-  sweep (containment vs bridged-noise ratio) (Docker + model)
-- `test_chunk_sizes.py` — containment at 10/36-word chunks (Docker + model)
-- `test_latency.py` — assembly overhead and end-to-end query latency (Docker + model)
-- `test_scale.py` — stitch p50/p95 on a 1,000-doc corpus (memory and SQLite
-  stores) and a 300-page pathological document (no Docker, no model)
-- `test_alignment_stress.py` — whitespace-mangling splitters, content
-  corruption, confidence thresholds, duplicate-ID rate, throughput (no Docker,
-  no model)
-- `test_stability.py` — re-embedding cost after a document edit (no Docker,
-  no model)
+- **Synthetic** (`corpus.py`): 10 docs × 5 designed query categories
+  (`midsentence`, `bridge`, neutral `control`, adversarial `footnote`,
+  `crosspage`), plus furniture, hyphenation artifacts, duplicated safety
+  warnings and shared boilerplate. Multi-seed variance in `test_variance.py`.
+- **Real** (`test_real_corpus.py`): pinned FastAPI documentation (MIT,
+  tag 0.115.0 via `download_real_corpus.py`) with hand-written gold queries
+  whose answers are verbatim substrings (`real_gold.jsonl`). No win is
+  asserted for any flow here — numbers are recorded.
 
 ## Running
 
-Requires Docker (for `mongodb/mongodb-atlas-local`) and ~1 GB for the
-embedding model on first run.
-
 ```bash
 pip install -e . --group bench
-pytest benchmarks -s          # not collected by the default test run
+python benchmarks/download_real_corpus.py   # once, for the real-corpus module
+pytest benchmarks -s                        # not collected by the default run
 ```
 
-Knobs: `SUPACHUNK_BENCH_MODEL` (default `MongoDB/voyage-4-nano`),
-`SUPACHUNK_BENCH_DOCS` (default `10`), `SUPACHUNK_BENCH_K` (default `5`),
-`SUPACHUNK_BENCH_BUDGET` (default `800` tokens). A comparison table prints in
-the pytest terminal summary.
+Knobs: `SUPACHUNK_BENCH_MODEL`, `SUPACHUNK_BENCH_DOCS`, `SUPACHUNK_BENCH_K`,
+`SUPACHUNK_BENCH_BUDGET`. Results print in the pytest terminal summary.
 
 ## Example results
 
-One run (Apple Silicon, Docker 29, `MongoDB/voyage-4-nano`, 10 docs /
-50 queries, k=5, 800-token budget — numbers vary by machine):
+One run (Apple Silicon, voyage-4-nano, k=5, 800-token budget):
 
 ```text
-containment/midsentence                baseline 0%      supachunk 100%
-containment/bridge                     baseline 0%      supachunk 100%
-containment/control                    baseline 100%    supachunk 100%
-containment/footnote                   baseline 40%     supachunk 40%   <- improvement opportunity
-containment/crosspage                  baseline 100%    supachunk 100%
-containment/overall                    baseline 48%     supachunk 88%
-wrong-doc value confusion              baseline 38%     supachunk 56%   <- improvement opportunity
-budget sweep @120 tokens               baseline 48%     supachunk 66%
-budget sweep @240..960 tokens          baseline 48%     supachunk 88%
-gap sweep @gap=0 / 150 / 400 / 1200    68% / 88% / 88% / 88% contained; noise 25% / 28% / 42% / 48%
-chunk-size sweep @10 / @36 words       baseline 0% / 50%   supachunk 100% / 100%
-furniture in stored chunks             baseline 50      supachunk 0
-furniture inside crosspage contexts    baseline 19      supachunk 0
-intact 'performance' stored            baseline 0       supachunk 10
-re-embed needed after one edit         baseline 97%     supachunk 7%
-assembly latency (mean)                baseline 0.00ms  supachunk 2.6ms
-stitch @1k docs (memory / sqlite)      p95 0.09ms / 0.30ms
-stitch on 300-page doc (60 hits)       ~13ms -> 54 passages
-fuzzy alignment under mangling         success 100%, min confidence 0.99
-duplicate chunk-ids (boilerplate)      2.4% of chunks
+                               baseline  cleaned  neighbor  sent-window  supachunk
+synthetic overall containment     46%      46%      46%        86%         86%
+REAL corpus containment           33%       —       67%       100%         67%
+REAL mean context tokens          121       —       310        719         241
+wrong-doc value confusion         38%      38%      38%        48%         56%
+furniture in crosspage contexts    17        0       63         93           0
+variance (3 seeds, overall gap vs baseline): +36% / +39% / +40%
+re-embed after top-of-doc edit: positional 100%  content-hash-naive 6%  supachunk 3%
+admission-knob sweep (floor -> confusion/containment): 0.90 40%/86%  0.95 28%/84%  0.99 20%/46%
+stitch p95 @1k docs: 0.08ms (memory), 0.33ms (SQLite); 300-page doc, 60 hits: ~13ms
 ```
 
-The corpus is *designed* to exercise these failure modes, so containment gaps
-are upper bounds, not general-corpus claims — but the mechanism demonstrated
-(identical hits, radically different context) is the span-based assembly
-argument, delivered at ~3ms of overhead.
+## What the numbers do and don't say
 
-## Findings so far
+**The honest adjudication.** Sentence-window retrieval ties supachunk on the
+synthetic designed categories and *beats it on the real corpus* (100% vs
+67%) — at 3× the context tokens (719 vs 241) and with the worst furniture
+leakage (93 blobs inside cross-page answers). Against context-expanding
+competitors, supachunk's claim is **not** raw containment: it is comparable
+containment at a fraction of the tokens, with exact spans, source labels and
+clean text. The ±1 `neighbor` flow loses the synthetic designed categories
+only because the planted values sit two chunks away (45-word sentences at
+18-word chunks) — on the real corpus it doubles the naive baseline.
 
-1. **Fixed during benchmarking** — fuzzy-alignment confidence originally used
-   a raw `SequenceMatcher` ratio, so tab- or padding-heavy splitters failed
-   alignment on token-identical chunks. The fallback only ever tolerates
-   whitespace, so token-identical matches now carry a fixed 0.99 confidence;
-   mangling success went 78% → 100%.
-2. **Footnote blind spot (by design, P2)** — stitching never bridges into
-   footnotes, so footnote-held values are only found by direct retrieval:
-   parity with the baseline at 40%. Typed cross-reference links (spec P2)
-   are the fix.
-3. **Healing helps distractors too** — snapping/bridging completes sentences
-   for wrong-document hits, surfacing their values: confusion 56% vs the
-   baseline's 38%, whose cut fragments accidentally hide competing values.
-   Candidate improvements: a score floor or per-document passage cap in
-   `Policy`. Labels mitigate by attributing every passage.
-4. **Labels cost budget** — at a 120-token budget supachunk drops to 66%
-   (from 88%): labels plus whole-passage dropping underfill tight budgets
-   (86 of 120 tokens used). Compact label templates matter.
-5. **Gap tuning guidance** — containment plateaus by `gap=150` on this
-   corpus while bridged-noise keeps climbing (25% → 48% at `gap=1200`);
-   conservative defaults are right, and explain-mode (v0.2) will make this
-   visible per passage.
-6. **Content-addressed IDs deduplicate boilerplate** — 2.4% of chunks share
-   IDs due to repeated safety warnings; identical text, identical ID is
-   intended, but payload upserts keyed by chunk_id will silently collapse
-   them — worth documenting for users.
+**Cleaning vs stitching are separated.** The same-cleaner control proves the
+furniture/hyphenation wins belong to the cleaner (cleaned-baseline also
+scores 0 leaks), and the designed-category wins belong to stitching
+(cleaned-baseline still scores 0% there).
+
+**ID stability is content addressing, not magic.** A naive pipeline that
+hashes chunk text gets 6% re-embedding, essentially matching supachunk's
+3–7%; positional identity gets 97–100%. supachunk's contribution is doing
+content addressing by default, correctly normalized and (since schema v2)
+occurrence-disambiguated.
+
+**Variance.** The synthetic headline gap holds at +36–40% across three
+independently generated corpora; with 50 queries per seed each query is 2
+points, so treat single-run digits accordingly.
+
+## Findings log
+
+1. **Fixed:** fuzzy-confidence rejected token-identical chunks under heavy
+   whitespace mangling (raw `SequenceMatcher` ratio) → fixed 0.99 confidence;
+   mangling success 78% → 100%.
+2. **Fixed:** repeated boilerplate produced colliding chunk IDs (2.4% of
+   chunks), so ID-keyed upserts silently dropped locations → ID schema v2
+   adds an occurrence ordinal; collisions now 0.
+3. **Fixed (knob):** healing completes distractors' sentences too (confusion
+   56% vs 38%; sentence-window shows 48% — it's a family trait of
+   context-expanding retrieval). `Policy.relative_score_floor` +
+   `max_passages_per_doc` buy it back: floor 0.95 reaches 28% confusion at
+   84% containment. Default remains off; the sweep shows the trade.
+4. **Open (P2 evidence):** footnote-held values stay at 30% parity for every
+   flow — only typed footnote links can fix this.
+5. **Open:** content-normalizing splitters (dropped commas, bullet prefixes,
+   rejoined hyphenation, ellipsis truncation) fail loudly rather than align;
+   widening the fuzzy fallback is a candidate improvement.
+6. **Open:** labels + whole-passage dropping underfill tight budgets (68% at
+   120 tokens, using 87 of them).
+7. **Not yet measured:** containment shows evidence reached the context, not
+   that a model answers correctly from it; an LLM-judged end-to-end accuracy
+   metric is future work.

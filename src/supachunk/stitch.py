@@ -63,6 +63,11 @@ class Policy:
     label: str = DEFAULT_LABEL_TEMPLATE
     inline_page_markers: bool = False
     discontinuity_marker: str = "[...]"
+    # Passage admission (benchmark-driven): healing completes sentences for
+    # wrong-document hits too, surfacing distractor values. These knobs trade
+    # recall for attribution precision.
+    relative_score_floor: float | None = None  # drop hits < floor * best hit score
+    max_passages_per_doc: int | None = None  # keep top-N passages per document
     # Budget counting is tokenizer-agnostic by default; embed-model profiles
     # (v0.2) supply real tokenizers.
     token_counter: Callable[[str], int] | None = None
@@ -205,6 +210,10 @@ def stitch(
     active = policy if policy is not None else Policy()
     scored = [hit if isinstance(hit, ScoredChunk) else ScoredChunk(*hit) for hit in hits]
 
+    if active.relative_score_floor is not None and scored:
+        floor = active.relative_score_floor * max(hit.score for hit in scored)
+        scored = [hit for hit in scored if hit.score >= floor]
+
     groups: dict[tuple[str, str], list[ScoredChunk]] = {}
     for hit in scored:
         groups.setdefault((hit.chunk.doc_id, hit.chunk.canonical_hash), []).append(hit)
@@ -244,6 +253,16 @@ def stitch(
                     source_chunk_ids=tuple(hit.chunk.chunk_id for hit in contributors),
                 )
             )
+
+    # Per-document passage cap: keep only the best-scored passages per doc.
+    if active.max_passages_per_doc is not None:
+        kept_ids: set[int] = set()
+        for doc_key in {p.doc_id for p in passages}:
+            doc_passages = sorted(
+                (p for p in passages if p.doc_id == doc_key), key=lambda p: -p.best_score
+            )
+            kept_ids.update(id(p) for p in doc_passages[: active.max_passages_per_doc])
+        passages = [p for p in passages if id(p) in kept_ids]
 
     # Budget: labels included; drop whole passages from the low-score end.
     counter = active.token_counter if active.token_counter is not None else _default_token_counter

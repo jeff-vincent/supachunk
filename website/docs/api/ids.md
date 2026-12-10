@@ -12,10 +12,11 @@ rationale and golden-vector policy.
 ## `ID_SCHEMA_VERSION`
 
 ```python
-ID_SCHEMA_VERSION: int = 1
+ID_SCHEMA_VERSION: int = 2
 ```
 
-Bumped whenever the ID recipe changes. Each version is pinned by golden-vector tests.
+Bumped whenever the ID recipe changes. Each version is pinned by golden-vector
+tests (`tests/golden/chunk_ids_v*.json`). v2 added the occurrence ordinal.
 
 ## `chunk_id`
 
@@ -24,11 +25,14 @@ def chunk_id(
     chunk_text: str,
     doc_canonical_hash: str,
     *,
+    occurrence: int = 0,
     schema_version: int = ID_SCHEMA_VERSION,
 ) -> str
 ```
 
-`hash(normalize_for_id(chunk_text), doc_canonical_hash, schema_version)`. Deterministic
+`hash(normalize_for_id(chunk_text), doc_canonical_hash, occurrence, schema_version)`.
+``occurrence`` is the 0-based ordinal among chunks with identical normalized
+text in one document (0 for unique text); schema v1 ignores it. Deterministic
 across processes, platforms and library versions (within a schema version).
 
 ## `canonical_hash`

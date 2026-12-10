@@ -92,36 +92,64 @@ def test_low_confidence_threshold_is_respected(corpus_docs: list) -> None:
         )
 
 
-def test_duplicate_text_produces_duplicate_ids_within_a_document(corpus_docs: list) -> None:
-    """The safety warning appears twice per document. Content-derived IDs make
-    those chunks collide on purpose — this measures how often, since payload
-    upserts keyed by chunk_id would deduplicate them silently.
-
-    A collision rate above the duplicated-content rate would be a bug; the
-    recorded rate documents the (intended) cost of content-addressed identity
-    on boilerplate-heavy corpora.
-    """
+def test_duplicate_text_gets_distinct_ids_via_occurrence_ordinals(corpus_docs: list) -> None:
+    """The safety warning appears twice per document. Schema-v2 IDs include an
+    occurrence ordinal, so identical text no longer collides — chunk_id-keyed
+    upserts keep every location. Benchmark finding, fixed in the library."""
     chunker = make_chunker()
+    repeated_chunks = 0
     total = 0
-    duplicates = 0
     for doc in corpus_docs:
         canonical = build_canonical(doc.items)
         chunks = align_semchunk(canonical, chunker, doc_id=doc.doc_id)
-        ids = Counter(c.chunk_id for c in chunks)
         total += len(chunks)
-        duplicates += sum(count - 1 for count in ids.values() if count > 1)
-        # Collisions must only ever come from identical normalized text.
-        by_id: dict[str, set[str]] = {}
-        for chunk in chunks:
-            by_id.setdefault(chunk.chunk_id, set()).add(" ".join(chunk.display_text.split()))
-        for texts in by_id.values():
-            assert len(texts) == 1
+        ids = [c.chunk_id for c in chunks]
+        assert len(ids) == len(set(ids)), "chunk_id collision despite ordinals"
+        texts = Counter(" ".join(c.display_text.split()) for c in chunks)
+        repeated_chunks += sum(count - 1 for count in texts.values() if count > 1)
+    assert repeated_chunks > 0, "corpus should contain repeated boilerplate"
     record(
-        "duplicate chunk-ids from repeated boilerplate",
-        f"{duplicates}/{total} chunks ({duplicates / total:.1%})",
+        "repeated-text chunks with distinct ids",
+        f"{repeated_chunks}/{total} chunks ({repeated_chunks / total:.1%}) — no collisions",
     )
-    assert duplicates > 0, "corpus should contain repeated boilerplate"
-    assert SAFETY_WARNING  # documents why duplicates exist
+    assert SAFETY_WARNING  # documents why repeats exist
+
+
+CONTENT_MANGLERS = {
+    "dropped_commas": lambda s: s.replace(",", ""),
+    "bullet_prefix": lambda s: f"- {s}",
+    "rejoined_hyphenation": lambda s: s.replace("-", ""),
+    "ellipsis_truncation": lambda s: s[: max(10, len(s) - 15)] + "\u2026",
+}
+
+
+def test_content_mangling_splitters_fail_loudly_not_silently(corpus_docs: list) -> None:
+    """Splitters that rewrite *content* (not whitespace) are outside the fuzzy
+    fallback's contract: tokens no longer match verbatim. The guarantee under
+    test is explicit failure — never a silently wrong span. Widening the
+    fallback to tolerate normalizations like these is a recorded improvement
+    opportunity."""
+    doc = corpus_docs[0]
+    canonical = build_canonical(doc.items)
+    start = canonical.text.index("The ")  # intro sentence: has hyphens and commas
+    base = canonical.text[start : start + 170]
+    outcomes = {}
+    for name, mangle in CONTENT_MANGLERS.items():
+        mangled = mangle(base)
+        assert mangled != base, f"mangler {name} was a no-op; pick a different base"
+        try:
+            chunks = align(canonical, [mangled], doc_id=doc.doc_id)
+        except AlignmentError:
+            outcomes[name] = "loud-failure"
+        else:
+            # If it aligned anyway, the span must reproduce real canonical text.
+            assert chunks[0].display_text in canonical.text
+            outcomes[name] = f"aligned@{chunks[0].alignment_confidence:.2f}"
+    record(
+        "content-mangling splitters",
+        "  ".join(f"{k}={v}" for k, v in outcomes.items()) + "  <- improvement opportunity",
+    )
+    assert all(v == "loud-failure" for v in outcomes.values()), outcomes
 
 
 def test_alignment_throughput(corpus_docs: list) -> None:

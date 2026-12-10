@@ -11,6 +11,7 @@ indexed slice reproduces the chunk's text exactly, the span is used as-is
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from supachunk.adapters.base import AlignConfig, align_one, chunk_from_span
@@ -49,6 +50,7 @@ def align_chonkie(
 
     chunks: list[Chunk] = []
     cursor = 0
+    occurrences: Counter[str] = Counter()
     for raw in raw_chunks:
         text = _chunk_text(raw)
         start = getattr(raw, "start_index", None)
@@ -63,5 +65,9 @@ def align_chonkie(
         else:
             span, confidence = align_one(doc.text, text, search_from=cursor, config=config)
         cursor = span.start + 1
-        chunks.append(chunk_from_span(doc, doc_id=doc_id, span=span, confidence=confidence))
+        chunks.append(
+            chunk_from_span(
+                doc, doc_id=doc_id, span=span, confidence=confidence, occurrences=occurrences
+            )
+        )
     return chunks

@@ -142,3 +142,19 @@ def test_chonkie_adapter_rejects_non_text_chunks(doc: CanonicalDocument) -> None
 
     with pytest.raises(TypeError):
         align_chonkie(doc, WeirdChunker(), doc_id="d")
+
+
+def test_repeated_identical_chunks_get_distinct_ids() -> None:
+    doc = build_canonical(
+        [
+            ParserItem("same warning text"),
+            ParserItem("filler in between"),
+            ParserItem("same warning text"),
+        ]
+    )
+    chunks = align(doc, ["same warning text", "filler in between", "same warning text"], doc_id="d")
+    ids = [c.chunk_id for c in chunks]
+    assert len(set(ids)) == 3  # duplicates distinguished by occurrence ordinal
+    # Re-aligning yields the same ids: ordinals are deterministic.
+    again = align(doc, ["same warning text", "filler in between", "same warning text"], doc_id="d")
+    assert [c.chunk_id for c in again] == ids

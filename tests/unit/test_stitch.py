@@ -271,3 +271,27 @@ def test_bridge_and_section_helpers_handle_empty_input(doc: CanonicalDocument) -
     # A span covering only separator text touches no segment.
     sep_start = doc.text.index("\n\n")
     assert _common_section_path(doc, Span(sep_start, sep_start + 2)) == ()
+
+
+def test_relative_score_floor_drops_weak_documents(doc: CanonicalDocument, store: DocStore) -> None:
+    other = make_doc("Entirely unrelated distractor content lives here.")
+    store.put("weak", other)
+    hits = [
+        (chunk_at(doc, "doc-1", 0, 40), 0.9),
+        (chunk_at(other, "weak", 0, 30), 0.3),
+    ]
+    unfloored = stitch(hits, store, Policy(**NO_SNAP))
+    assert {p.doc_id for p in unfloored} == {"doc-1", "weak"}
+    floored = stitch(hits, store, Policy(relative_score_floor=0.5, **NO_SNAP))
+    assert {p.doc_id for p in floored} == {"doc-1"}
+
+
+def test_max_passages_per_doc_keeps_best_scored(doc: CanonicalDocument, store: DocStore) -> None:
+    support = doc.text.index("Support is available")
+    hits = [
+        (chunk_at(doc, "doc-1", 0, 30), 0.4),
+        (chunk_at(doc, "doc-1", support, support + 30), 0.9),
+    ]
+    capped = stitch(hits, store, Policy(gap=0, max_passages_per_doc=1, **NO_SNAP))
+    assert len(capped) == 1
+    assert capped[0].best_score == 0.9
