@@ -88,3 +88,9 @@ python_version = "3.10"
 strict = true
 packages = ["supachunk"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+# Imported lazily inside QdrantDocStore methods; the client library is the
+# caller's dependency and is absent in minimal environments.
+module = "qdrant_client.*"
+ignore_missing_imports = true
