@@ -19,7 +19,7 @@ supachunk ships in milestones; the versioned scope comes from the
 | **M4** | All six stores — memory, SQLite, MongoDB, pgvector, Qdrant, Chroma — behind one contract test suite; `stitch()` with bridging, snapping, ordering, budgets, labels |
 | **M4.5** | Comparative benchmark suite (`benchmarks/`): naive-vs-supachunk flows on MongoDB Atlas Local with voyage-4-nano — found and fixed the fuzzy-confidence bug, produced the evidence-backed items below |
 | **M5** | Adapter/store breadth completing M3 and M4 — **released as v0.1.0** |
-| **M6** | Benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window baselines, multi-seed variance, content-hash stability control, real-corpus harness with verbatim gold evidence. Verdict: sentence-window matches/beats supachunk on containment at ~3× the tokens with heavy furniture leakage — the claim is token-efficient, labelled, exact context. Produced ID schema v2 and the Policy admission knobs. |
+| **M6** | Benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window baselines, sentence-granularity supachunk flow, multi-seed variance, content-hash stability control, 55-query real-corpus harness with retrieval-vs-assembly miss attribution, Docling PDF harness. Verdict at n=55: supachunk+expand 87% > supachunk 84% > sentence-window/neighbor 80% > naive 71%, at a third of sentence-window's tokens with zero assembly misses. Landed: ID schema v2, admission knobs, `expand_to_budget`, separator-aware budget counting. |
 
 ## Next (toward v0.2)
 

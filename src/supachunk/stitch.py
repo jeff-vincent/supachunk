@@ -19,6 +19,7 @@ A ``canonical_hash`` mismatch on resolve raises
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 
@@ -40,8 +41,10 @@ DEFAULT_LABEL_TEMPLATE = "[{doc} · p.{pages} · §{section}]"
 
 
 def _default_token_counter(text: str) -> int:
-    """Tokenizer-agnostic estimate: roughly four characters per token."""
-    return max(1, (len(text) + 3) // 4)
+    """Tokenizer-agnostic estimate: roughly four characters per token, plus a
+    two-token reserve so budgets hold after passages are joined with
+    separators (e.g. ``"\\n\\n"``) into one context string."""
+    return max(1, (len(text) + 3) // 4) + 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +71,11 @@ class Policy:
     # recall for attribution precision.
     relative_score_floor: float | None = None  # drop hits < floor * best hit score
     max_passages_per_doc: int | None = None  # keep top-N passages per document
+    # Budget utilization (benchmark-driven): when the surviving passages
+    # leave budget unused, grow them outward paragraph by paragraph (best
+    # score first, never across footnotes/furniture) until the budget is
+    # spent or nothing can grow.
+    expand_to_budget: bool = False
     # Budget counting is tokenizer-agnostic by default; embed-model profiles
     # (v0.2) supply real tokenizers.
     token_counter: Callable[[str], int] | None = None
@@ -201,6 +209,95 @@ def _passage_text(doc: CanonicalDocument, span: Span, policy: Policy) -> str:
     return "".join(pieces)
 
 
+def _build_passage(
+    doc: CanonicalDocument,
+    doc_id: str,
+    canonical_hash: str,
+    span: Span,
+    contributors: list[ScoredChunk],
+    policy: Policy,
+) -> Passage:
+    section_path = _common_section_path(doc, span)
+    label = policy.label.format(
+        doc=doc_id,
+        pages=_pages_string(doc, span),
+        section=section_path[-1] if section_path else "",
+    )
+    return Passage(
+        doc_id=doc_id,
+        canonical_hash=canonical_hash,
+        span=span,
+        text=_passage_text(doc, span, policy),
+        label=label,
+        pages=tuple(doc.segments.pages_in(span)),
+        section_path=section_path,
+        best_score=max(hit.score for hit in contributors),
+        source_chunk_ids=tuple(hit.chunk.chunk_id for hit in contributors),
+    )
+
+
+def _grow_one_paragraph(doc: CanonicalDocument, span: Span) -> Span | None:
+    """The span grown by one adjacent paragraph (preferring the following
+    one), or None when nothing adjacent is admissible."""
+    index = doc.boundary_index
+    if index is None or not index.paragraph_starts:
+        return None
+    starts, ends = index.paragraph_starts, index.paragraph_ends
+    after = bisect_right(starts, span.end)
+    if after < len(starts):
+        extension = Span(span.end, ends[after])
+        if not _gap_is_blocked(doc, extension):
+            return Span(span.start, ends[after])
+    before = bisect_right(starts, span.start - 1) - 1
+    if before >= 0 and ends[before] <= span.start:
+        extension = Span(starts[before], span.start)
+        if not _gap_is_blocked(doc, extension):
+            return Span(starts[before], span.end)
+    return None
+
+
+def _expand_to_budget(
+    surviving: list[Passage],
+    groups: dict[tuple[str, str], list[ScoredChunk]],
+    store: DocStoreProtocol,
+    policy: Policy,
+    counter: Callable[[str], int],
+    total: int,
+) -> list[Passage]:
+    """Grow passages paragraph-by-paragraph, best score first, while the
+    grown set still fits the budget and never overlaps a sibling passage."""
+    passages = list(surviving)
+    progressed = True
+    while progressed and total < policy.budget_tokens:
+        progressed = False
+        for idx in sorted(range(len(passages)), key=lambda i: -passages[i].best_score):
+            passage = passages[idx]
+            doc = store.get(passage.doc_id)
+            grown_span = _grow_one_paragraph(doc, passage.span)
+            if grown_span is None:
+                continue
+            if any(
+                i != idx
+                and passages[i].doc_id == passage.doc_id
+                and passages[i].span.overlaps(grown_span)
+                for i in range(len(passages))
+            ):
+                continue
+            group = groups[(passage.doc_id, passage.canonical_hash)]
+            contributors = [h for h in group if h.chunk.span.overlaps(grown_span)]
+            contributors.sort(key=lambda hit: hit.chunk.span)
+            grown = _build_passage(
+                doc, passage.doc_id, passage.canonical_hash, grown_span, contributors, policy
+            )
+            new_total = total - counter(passage.render()) + counter(grown.render())
+            if new_total > policy.budget_tokens:
+                continue
+            passages[idx] = grown
+            total = new_total
+            progressed = True
+    return passages
+
+
 def stitch(
     hits: Sequence[ScoredChunk | tuple[Chunk, float]],
     store: DocStoreProtocol,
@@ -234,25 +331,7 @@ def stitch(
         for span in snapped:
             contributors = [hit for hit in group if hit.chunk.span.overlaps(span)]
             contributors.sort(key=lambda hit: hit.chunk.span)
-            section_path = _common_section_path(doc, span)
-            label = active.label.format(
-                doc=doc_id,
-                pages=_pages_string(doc, span),
-                section=section_path[-1] if section_path else "",
-            )
-            passages.append(
-                Passage(
-                    doc_id=doc_id,
-                    canonical_hash=expected_hash,
-                    span=span,
-                    text=_passage_text(doc, span, active),
-                    label=label,
-                    pages=tuple(doc.segments.pages_in(span)),
-                    section_path=section_path,
-                    best_score=max(hit.score for hit in contributors),
-                    source_chunk_ids=tuple(hit.chunk.chunk_id for hit in contributors),
-                )
-            )
+            passages.append(_build_passage(doc, doc_id, expected_hash, span, contributors, active))
 
     # Per-document passage cap: keep only the best-scored passages per doc.
     if active.max_passages_per_doc is not None:
@@ -274,6 +353,9 @@ def stitch(
         surviving_idx.remove(lowest)
         total -= costs[lowest]
     surviving = [passages[i] for i in surviving_idx]
+
+    if active.expand_to_budget:
+        surviving = _expand_to_budget(surviving, groups, store, active, counter, total)
 
     # Order: best document score across documents, position within a document.
     doc_rank: dict[str, float] = {}

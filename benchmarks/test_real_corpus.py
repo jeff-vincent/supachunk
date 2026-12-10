@@ -4,9 +4,10 @@ verbatim gold evidence, and the serious baselines.
 Run ``python benchmarks/download_real_corpus.py`` first (pinned FastAPI docs,
 MIT license); these tests skip without it.
 
-No win is asserted for any flow on the real corpus: the numbers are recorded.
-The structural assertions are sanity only (gold evidence exists verbatim in
-the corpus; contexts respect the budget).
+No win is asserted for any flow on the real corpus: the numbers are
+recorded, with n stated and misses split into retrieval misses (no retrieved
+unit contained the evidence) vs assembly misses (a retrieved unit had it,
+the final context lost it).
 """
 
 from __future__ import annotations
@@ -18,7 +19,9 @@ from flows import (
     BaselineFlow,
     NeighborExpansionFlow,
     SentenceWindowFlow,
+    SupachunkExpandFlow,
     SupachunkFlow,
+    SupachunkSentenceFlow,
     approx_tokens,
     contains_answer,
     ensure_vector_index,
@@ -30,6 +33,17 @@ from supachunk import build_canonical
 
 pytestmark = pytest.mark.benchmark
 
+# The stored field holding each flow's *retrieval unit* text, used to
+# attribute misses to retrieval vs assembly.
+RETRIEVAL_UNIT_FIELD = {
+    "baseline": "text",
+    "neighbor": "text",
+    "sentence-window": "text",
+    "supachunk": "display_text",
+    "supachunk-sent": "display_text",
+    "supachunk+expand": "display_text",
+}
+
 
 @pytest.fixture(scope="module")
 def real(db: Any, embedder: Any) -> dict[str, Any]:
@@ -40,8 +54,6 @@ def real(db: Any, embedder: Any) -> dict[str, Any]:
     except FileNotFoundError as exc:
         pytest.skip(str(exc))
 
-    # Sanity: every gold evidence phrase exists verbatim in its document's
-    # canonical text (the pinned ref guarantees this; drift fails loudly).
     canonical_by_id = {doc.doc_id: build_canonical(doc.items) for doc in docs}
     for query in queries:
         for phrase in query.required_phrases:
@@ -53,19 +65,25 @@ def real(db: Any, embedder: Any) -> dict[str, Any]:
     baseline = BaselineFlow(db, suffix="_real")
     sentence_window = SentenceWindowFlow(db, suffix="_real")
     supa = SupachunkFlow(db, suffix="_real")
+    supa_sent = SupachunkSentenceFlow(db, suffix="_real")
     neighbor = NeighborExpansionFlow(db, suffix="_real")
+    supa_expand = SupachunkExpandFlow(db, suffix="_real")
     baseline.ingest(docs, encode_docs)
     sentence_window.ingest(docs, encode_docs)
     supa.ingest(docs, encode_docs)
+    supa_sent.ingest(docs, encode_docs)
     neighbor.coll = baseline.coll
+    supa_expand.coll = supa.coll
+    supa_expand.store = supa.store
 
     dimensions = len(encode_docs(["probe"])[0])
-    for flow in (baseline, sentence_window, supa):
+    for flow in (baseline, sentence_window, supa, supa_sent):
         ensure_vector_index(flow.coll, dimensions)
 
     vectors = encode_query([q.text for q in queries])
+    flows = {f.name: f for f in (baseline, neighbor, sentence_window, supa, supa_sent, supa_expand)}
     return {
-        "flows": {f.name: f for f in (baseline, neighbor, sentence_window, supa)},
+        "flows": flows,
         "queries": queries,
         "query_vectors": {q.text: v for q, v in zip(queries, vectors, strict=True)},
     }
@@ -73,31 +91,49 @@ def real(db: Any, embedder: Any) -> dict[str, Any]:
 
 def test_real_corpus_containment(real: dict[str, Any]) -> None:
     queries = real["queries"]
-    results = {}
-    tokens = {}
+    results: dict[str, float] = {}
+    tokens: dict[str, float] = {}
+    misses: dict[str, tuple[int, int]] = {}  # (retrieval misses, assembly misses)
     for name, flow in real["flows"].items():
         contained = 0
         used = 0
+        retrieval_misses = 0
+        assembly_misses = 0
         for query in queries:
             hits = vector_search(flow.coll, real["query_vectors"][query.text], TOP_K)
             context = flow.assemble(hits, BUDGET_TOKENS)
             assert approx_tokens(context) <= BUDGET_TOKENS
-            contained += contains_answer(context, query)
             used += approx_tokens(context)
+            if contains_answer(context, query):
+                contained += 1
+                continue
+            unit_field = RETRIEVAL_UNIT_FIELD[name]
+            retrieved_units = " \n ".join(h[unit_field] for h in hits)
+            if any(p in retrieved_units for p in query.required_phrases):
+                assembly_misses += 1  # it was retrieved; assembly lost it
+            else:
+                retrieval_misses += 1
         results[name] = contained / len(queries)
         tokens[name] = used / len(queries)
+        misses[name] = (retrieval_misses, assembly_misses)
+
     record(
-        "REAL corpus containment",
+        f"REAL corpus containment (n={len(queries)})",
         "  ".join(f"{name} {rate:.0%}" for name, rate in results.items()),
     )
     record(
         "REAL corpus mean context tokens",
         "  ".join(f"{name} {t:.0f}" for name, t in tokens.items()),
     )
-    # Recorded, not asserted: on a real corpus any of these flows may win.
-    # The only requirement is that supachunk never assembles *nothing* when
-    # others find the evidence.
+    record(
+        "REAL corpus misses (retrieval/assembly)",
+        "  ".join(f"{name} {r}/{a}" for name, (r, a) in misses.items()),
+    )
+    # Recorded, not asserted, except two structural checks: assembly must
+    # never lose evidence that stitching received (supachunk's assembly
+    # misses should be zero or near it), and supachunk must find something.
     assert results["supachunk"] > 0
+    assert misses["supachunk"][1] <= 2, misses
 
 
 def test_real_corpus_labels_resolve_to_sections(real: dict[str, Any]) -> None:

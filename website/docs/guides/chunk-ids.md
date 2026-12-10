@@ -19,7 +19,9 @@ ends, and `occurrence` is the 0-based ordinal of this chunk among chunks with
 boilerplate (legal disclaimers, safety warnings) from colliding — without it,
 ID-keyed payload upserts silently collapse duplicates and `stitch()` loses
 locations. Because it counts only identical chunks, it is stable under edits
-anywhere else in the document. The full hex digest is used — no truncation.
+anywhere else in the document; the one caveat is that adding or removing an
+*earlier duplicate of the same text* shifts the ordinals of later duplicates
+in that group. The full hex digest is used — no truncation.
 Unknown schema versions raise `ValueError` instead of guessing; schema v1
 (no ordinal) remains available via `schema_version=1`.
 

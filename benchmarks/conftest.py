@@ -19,7 +19,9 @@ from flows import (
     IngestStats,
     NeighborExpansionFlow,
     SentenceWindowFlow,
+    SupachunkExpandFlow,
     SupachunkFlow,
+    SupachunkSentenceFlow,
     ensure_vector_index,
 )
 
@@ -144,20 +146,25 @@ def ingested(db: Any, embedder: Any, corpus: Any) -> dict[str, Any]:
     cleaned = CleanedBaselineFlow(db)
     sentence_window = SentenceWindowFlow(db)
     supa = SupachunkFlow(db)
+    supa_sent = SupachunkSentenceFlow(db)
     neighbor = NeighborExpansionFlow(db)
+    supa_expand = SupachunkExpandFlow(db)
 
     stats: dict[str, IngestStats] = {
         baseline.name: baseline.ingest(docs, encode_docs),
         cleaned.name: cleaned.ingest(docs, encode_docs),
         sentence_window.name: sentence_window.ingest(docs, encode_docs),
         supa.name: supa.ingest(docs, encode_docs),
+        supa_sent.name: supa_sent.ingest(docs, encode_docs),
     }
-    # The neighbor flow shares the naive baseline's chunks and index; it only
-    # differs at assembly time (+/-1 seq expansion).
+    # The neighbor flow shares the naive baseline's chunks and index; the
+    # expand flow shares supachunk's. Both differ only at assembly time.
     neighbor.coll = baseline.coll
+    supa_expand.coll = supa.coll
+    supa_expand.store = supa.store
 
     dimensions = len(encode_query(["probe"])[0])
-    for flow in (baseline, cleaned, sentence_window, supa):
+    for flow in (baseline, cleaned, sentence_window, supa, supa_sent):
         ensure_vector_index(flow.coll, dimensions)
 
     for name, stat in stats.items():
@@ -166,7 +173,10 @@ def ingested(db: Any, embedder: Any, corpus: Any) -> dict[str, Any]:
 
     vectors = encode_query([q.text for q in queries])
     query_vectors = {q.text: v for q, v in zip(queries, vectors, strict=True)}
-    flows = {f.name: f for f in (baseline, cleaned, neighbor, sentence_window, supa)}
+    flows = {
+        f.name: f
+        for f in (baseline, cleaned, neighbor, sentence_window, supa, supa_sent, supa_expand)
+    }
     return {
         **flows,
         "flow_names": list(flows),

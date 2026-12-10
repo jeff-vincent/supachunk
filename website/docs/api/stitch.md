@@ -38,6 +38,7 @@ class Policy:
     discontinuity_marker: str = "[...]"
     relative_score_floor: float | None = None  # drop hits < floor * best hit score
     max_passages_per_doc: int | None = None  # keep top-N passages per document
+    expand_to_budget: bool = False  # grow passages into unused budget
     token_counter: Callable[[str], int] | None = None
 ```
 

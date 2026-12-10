@@ -118,7 +118,7 @@ class BaselineFlow:
         parts: list[str] = []
         used = 0
         for hit in sorted(hits, key=lambda h: -h["score"]):
-            cost = approx_tokens(hit["text"])
+            cost = approx_tokens(hit["text"]) + 2  # separator reserve, as in stitch
             if used + cost > budget_tokens:
                 continue
             parts.append(hit["text"])
@@ -225,7 +225,7 @@ class NeighborExpansionFlow(BaselineFlow):
         for _, text in groups:
             if text in seen:
                 continue
-            cost = approx_tokens(text)
+            cost = approx_tokens(text) + 2  # separator reserve, as in stitch
             if used + cost > budget_tokens:
                 continue
             seen.add(text)
@@ -280,7 +280,7 @@ class SentenceWindowFlow:
             text = hit["window"]
             if text in seen:
                 continue
-            cost = approx_tokens(text)
+            cost = approx_tokens(text) + 2  # separator reserve, as in stitch
             if used + cost > budget_tokens:
                 continue
             seen.add(text)
@@ -290,3 +290,54 @@ class SentenceWindowFlow:
 
     def query(self, query_vector: list[float], k: int, budget_tokens: int) -> str:
         return self.assemble(vector_search(self.coll, query_vector, k), budget_tokens)
+
+
+class SupachunkSentenceFlow(SupachunkFlow):
+    """supachunk at sentence granularity: one chunk per canonical-text
+    sentence (exact spans by construction), then stitch(). Separates
+    retrieval-granularity effects from assembly effects when compared with
+    the sentence-window flow."""
+
+    name = "supachunk-sent"
+
+    def __init__(self, db: Any, *, gap: int = 400, suffix: str = "") -> None:
+        super().__init__(db, gap=gap, suffix=suffix)
+        self.coll = db[f"bench_supachunk_sent{suffix}"]
+
+    def ingest(self, docs: Sequence[BenchDoc], encode: Encoder) -> IngestStats:
+        from collections import Counter
+
+        from supachunk import Span
+        from supachunk.adapters.base import chunk_from_span
+
+        started = time.monotonic()
+        payloads: list[dict[str, Any]] = []
+        for doc in docs:
+            canonical = build_canonical(doc.items)
+            self.store.put(doc.doc_id, canonical)
+            index = canonical.boundary_index
+            assert index is not None
+            occurrences: Counter[str] = Counter()
+            for start, end in zip(index.sentence_starts, index.sentence_ends, strict=True):
+                chunk = chunk_from_span(
+                    canonical, doc_id=doc.doc_id, span=Span(start, end), occurrences=occurrences
+                )
+                payloads.append(chunk.to_payload())
+        vectors = encode([p["embed_text"] for p in payloads])
+        for payload, vector in zip(payloads, vectors, strict=True):
+            payload["embedding"] = vector
+        self.coll.insert_many(payloads)
+        return IngestStats(time.monotonic() - started, len(payloads))
+
+
+class SupachunkExpandFlow(SupachunkFlow):
+    """supachunk with Policy(expand_to_budget=True): same index as the main
+    supachunk flow (share its collection and store), unused budget spent on
+    paragraph-wise expansion."""
+
+    name = "supachunk+expand"
+
+    def policy(self, budget_tokens: int) -> Policy:
+        return Policy(
+            gap=self.gap, budget_tokens=budget_tokens, snap="sentence", expand_to_budget=True
+        )

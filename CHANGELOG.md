@@ -12,13 +12,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   admission knobs for trading recall against attribution precision
   (benchmark-driven: healing surfaces wrong-document values; a 0.95 floor cut
   confusion from 56% to 28% at ~2 points of containment).
+- `Policy.expand_to_budget` — spend unused budget growing passages outward
+  paragraph-by-paragraph (best score first, footnote/furniture-blocked,
+  sibling-overlap-safe), addressing whole-passage dropping's underfill.
 - M6 benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window
-  baselines, multi-seed variance, content-mangler alignment stress,
-  edit-position-controlled stability with a content-hash-identity control,
-  and a real-corpus harness (pinned FastAPI docs + verbatim gold evidence).
+  baselines, a sentence-granularity supachunk flow (separating retrieval
+  granularity from assembly), multi-seed variance, content-mangler alignment
+  stress, edit-position-controlled stability with a content-hash-identity
+  control, a real-corpus harness (pinned FastAPI docs, 55 verbatim gold
+  queries, retrieval-vs-assembly miss attribution) and a Docling PDF-corpus
+  harness.
 
 ### Changed
 
+- The default stitch token counter reserves two tokens per passage for
+  inter-passage separators — saturated contexts previously exceeded the
+  budget by a few tokens once passages were joined into one string.
 - Chunk ID schema v2: IDs now include an occurrence ordinal among
   identical-text chunks within a document, so repeated boilerplate no longer
   collides (ID-keyed upserts previously dropped locations silently). Schema

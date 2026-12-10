@@ -18,6 +18,12 @@ FILES = {
     "body": f"{BASE}/tutorial/body.md",
     "handling-errors": f"{BASE}/tutorial/handling-errors.md",
     "middleware": f"{BASE}/tutorial/middleware.md",
+    "first-steps": f"{BASE}/tutorial/first-steps.md",
+    "response-status-code": f"{BASE}/tutorial/response-status-code.md",
+    "cookie-params": f"{BASE}/tutorial/cookie-params.md",
+    "header-params": f"{BASE}/tutorial/header-params.md",
+    "static-files": f"{BASE}/tutorial/static-files.md",
+    "background-tasks": f"{BASE}/tutorial/background-tasks.md",
 }
 
 DATA_DIR = Path(__file__).parent / "data" / "real"
