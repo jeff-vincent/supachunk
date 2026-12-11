@@ -69,10 +69,21 @@ def test_answer_containment_by_category(
     supa = rates["supachunk"]
     cleaned = rates["cleaned-baseline"]
     # Isolation claim: with cleaning held constant, stitching must still win
-    # the designed categories and never lose overall.
+    # the designed categories and never lose overall — and the overall win
+    # must survive a paired test.
     for category in ("midsentence", "bridge"):
         assert supa[category] >= cleaned[category], (category, rates)
     assert supa["overall"] > cleaned["overall"], rates
+    from stats import paired_comparison, verdict
+
+    supa_outcomes = [contains_answer(contexts["supachunk"][q.text], q) for q in queries]
+    cleaned_outcomes = [contains_answer(contexts["cleaned-baseline"][q.text], q) for q in queries]
+    wins, losses, p = paired_comparison(supa_outcomes, cleaned_outcomes)
+    record(
+        "paired McNemar supachunk vs cleaned-baseline (synthetic)",
+        f"+{wins}/-{losses} discordant, p={p:.4f} -> {verdict(p)}",
+    )
+    assert p < 0.05, "the designed-corpus stitching win must be significant"
     # Neutral category: parity within one query's worth against every flow.
     tolerance = 1 / max(1, sum(1 for q in queries if q.category == "control"))
     for name in ingested["flow_names"]:

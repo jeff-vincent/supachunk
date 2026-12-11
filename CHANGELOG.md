@@ -22,6 +22,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   control, a real-corpus harness (pinned FastAPI docs, 55 verbatim gold
   queries, retrieval-vs-assembly miss attribution) and a Docling PDF-corpus
   harness.
+- M6.1 statistical rigor: exact paired McNemar on per-query outcomes for
+  every claimed comparison; fair-assembly baselines (interval-merged
+  neighbor expansion, sentence-deduped windows); whitespace-normalized
+  containment; straddle-aware retrieval-miss attribution; budget-attached
+  results (800/240 tokens); env-gated Starlette holdout set (n=26, run
+  once) validating the dev-chosen admission floor. Headline demotion:
+  supachunk vs naive on the real corpus is comparable (p=0.07), and the
+  flows converge at 84% — the measured differentiators are tokens,
+  tight-budget robustness and zero assembly misses.
 
 ### Changed
 

@@ -1,0 +1,26 @@
+{"query": "Where is the Starlette app instance available when handling a request?", "doc_id": "applications", "required_phrases": ["the app is available on `request.app`"]}
+{"query": "Can I store my own state on a Starlette application instance?", "doc_id": "applications", "required_phrases": ["store arbitrary extra state on the application instance"]}
+{"query": "What does the Starlette Request class give you?", "doc_id": "requests", "required_phrases": ["a nicer interface onto"]}
+{"query": "How are request headers exposed in Starlette?", "doc_id": "requests", "required_phrases": ["an immutable, case-insensitive, multi-dict"]}
+{"query": "What URL components can I read from request.url in Starlette?", "doc_id": "requests", "required_phrases": ["`request.url.path`, `request.url.port`, `request.url.scheme`"]}
+{"query": "What is the signature of the base Response class in Starlette?", "doc_id": "responses", "required_phrases": ["`Response(content, status_code=200, headers=None, media_type=None)`"]}
+{"query": "Which headers does Starlette automatically include on responses?", "doc_id": "responses", "required_phrases": ["automatically include a Content-Length header"]}
+{"query": "How do you set a cookie on a Starlette response?", "doc_id": "responses", "required_phrases": ["a `set_cookie` method to allow you to set cookies on the response object"]}
+{"query": "How do you manually expire a cookie in Starlette?", "doc_id": "responses", "required_phrases": ["a `delete_cookie` method to manually expire a set cookie"]}
+{"query": "How is a routing table defined in Starlette?", "doc_id": "routing", "required_phrases": ["defined as a list of routes, and passed when instantiating the application"]}
+{"query": "How much of the path does a URL parameter capture by default in Starlette?", "doc_id": "routing", "required_phrases": ["capture characters up to the end of the path or the next `/`"]}
+{"query": "Where are path parameters made available in Starlette?", "doc_id": "routing", "required_phrases": ["as the `request.path_params`"]}
+{"query": "Can I create a custom URL convertor in Starlette?", "doc_id": "routing", "required_phrases": ["you can create your own"]}
+{"query": "How are Starlette middleware classes implemented?", "doc_id": "middleware", "required_phrases": ["implemented as standard ASGI"]}
+{"query": "What guarantee does Starlette give about middleware and the exception handler?", "doc_id": "middleware", "required_phrases": ["it remains wrapped by the exception handler"]}
+{"query": "What does Starlette provide for in-process background tasks?", "doc_id": "background", "required_phrases": ["a `BackgroundTask` class for in-process background tasks"]}
+{"query": "When does a Starlette background task run?", "doc_id": "background", "required_phrases": ["attached to a response, and will run only once"]}
+{"query": "What does StaticFiles respond with for requests that do not match?", "doc_id": "staticfiles", "required_phrases": ["\"404 Not found\" or \"405 Method not allowed\""]}
+{"query": "What is the packages option of StaticFiles for?", "doc_id": "staticfiles", "required_phrases": ["include \"static\" directories contained within"]}
+{"query": "Which directory does StaticFiles look for in each package by default?", "doc_id": "staticfiles", "required_phrases": ["look for `statics` directory in each package"]}
+{"query": "How are websocket headers exposed in Starlette?", "doc_id": "websockets", "required_phrases": ["Headers are exposed as an immutable, case-insensitive, multi-dict"]}
+{"query": "How do you send JSON over binary frames on a Starlette websocket?", "doc_id": "websockets", "required_phrases": ["`websocket.send_json(data, mode=\"binary\")`"]}
+{"query": "Over which frames are JSON websocket messages sent by default in Starlette?", "doc_id": "websockets", "required_phrases": ["default to being sent over text data frames"]}
+{"query": "What does the Starlette TestClient do with application exceptions by default?", "doc_id": "testclient", "required_phrases": ["raise any exceptions that occur in the"]}
+{"query": "How do you stop the TestClient from raising server exceptions?", "doc_id": "testclient", "required_phrases": ["`client = TestClient(app, raise_server_exceptions=False)`"]}
+{"query": "Which HTTP client API does the Starlette TestClient expose?", "doc_id": "testclient", "required_phrases": ["any of `httpx` standard API"]}

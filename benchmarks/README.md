@@ -46,61 +46,77 @@ Knobs: `SUPACHUNK_BENCH_MODEL`, `SUPACHUNK_BENCH_DOCS`, `SUPACHUNK_BENCH_K`,
 
 ## Example results
 
-One run (Apple Silicon, voyage-4-nano, k=5, 800-token budget). Synthetic:
-10 docs, 50 queries/seed; real corpus: pinned FastAPI docs, **n=55** gold
-queries:
+One run (Apple Silicon, voyage-4-nano, k=5). Synthetic: 10 docs, 50
+queries/seed. Dev real corpus: pinned FastAPI docs, **n=55**. Holdout (run
+once, never tuned against): pinned Starlette docs, **n=26**:
 
 ```text
                            baseline  cleaned  neighbor  sent-window  supachunk  supa-sent  supa+expand
-synthetic overall             46%      46%      46%        86%         86%        86%         86%
-REAL containment (n=55)       71%       —       80%        80%         84%        84%         87%
-REAL mean context tokens      122       —       333        687         229        208         758
-REAL misses (retr/assembly)  16/0       —      11/0        7/4         9/0        8/1         7/0
-wrong-doc value confusion     38%      38%      38%        48%         56%        42%         70%
-furniture in crosspage ctx     17        0       63         93           0          0           0
-variance (3 seeds): gap vs baseline +36% / +39% / +40%
+synthetic overall             46%      46%      52%        86%         86%        86%         86%
+REAL @800 (n=55)              73%       —       84%        84%         84%        84%         87%
+REAL @240 (n=55)              73%       —       76%        24%         76%        80%         78%
+REAL mean tokens @800         122       —       285        635         229        208         758
+REAL misses @800 (retr/asm)  15/0       —       9/0        6/3         9/0        8/1         7/0
+HOLDOUT @800 (n=26)           85%       —       92%        92%         92%         —          96%
+
+paired McNemar @800 (real, n=55):
+  supachunk vs baseline        +7/-1  p=0.070  comparable (not significant)
+  supachunk vs neighbor        +1/-1  p=1.000  comparable
+  supachunk vs sentence-window +5/-5  p=1.000  comparable
+  supachunk+expand vs supachunk +2/-0 p=0.500  comparable
+  synthetic supachunk vs cleaned-baseline +20/-0  p<0.0001  significant
+HOLDOUT floor=0.95 validation: 88% vs 92% unfloored (within tolerance)
+wrong-doc value confusion (synthetic): naive 38%  sent-window 48%  supachunk 56%  supa-sent 42%  expand 70%
 re-embed after top edit: positional 100%  content-hash-naive 6%  supachunk 3%
-admission sweep (floor -> confusion/containment): 0.90 40%/86%  0.95 28%/84%  0.99 20%/46%
-stitch p95 @1k docs: 0.09ms (memory), 0.32ms (SQLite); 300-page doc, 60 hits: ~13ms
+stitch p95 @1k docs: 0.09ms (memory), 0.32ms (SQLite)
 ```
+
+## Measurement rules (M6.1)
+
+- **Containment** is whitespace-normalized on both sides: evidence wraps
+  across source lines in raw text, and penalizing a flow for `\n` vs space
+  would be a metric artifact.
+- **Fair assembly**: the neighbor baseline interval-merges overlapping
+  expansions; the sentence-window baseline dedupes at sentence level
+  (greedy by score) — both are competent implementations, not strawmen.
+- **Retrieval-miss rule (straddle-aware)**: evidence counts as retrieved if
+  it appears in one retrieved unit or in the merged text of adjacent
+  retrieved units (consecutive seqs / touching spans). Misses with
+  retrieved evidence are assembly misses.
+- **Paired statistics**: exact McNemar on per-query outcomes; deltas that do
+  not survive are reported as *comparable*, never as wins.
+- **Budgets attached**: every containment number carries its token budget.
+- **Holdout discipline**: the Starlette set is env-gated
+  (`SUPACHUNK_HOLDOUT=1`), run once per claim revision, tuned against never.
 
 ## What the numbers do and don't say
 
-**Real corpus, adequately sampled.** At n=6 (an earlier revision)
-sentence-window appeared to win 100% vs 67% — one or two questions of
-difference. At n=55 the ordering is supachunk+expand 87% > supachunk /
-supachunk-sent 84% > sentence-window / neighbor 80% > naive 71%, with
-supachunk using a third of sentence-window's tokens. Treat ±2 points as
-noise even at this n.
+**After fairness fixes, the real-corpus flows converge.** Competent
+neighbor expansion and sentence-window dedupe tie supachunk at 84% @800;
+supachunk vs naive is +11 points at p=0.07 — *suggestive, not significant*
+at n=55. The honest claim is **comparable containment**, full stop.
 
-**Miss attribution separates layers.** supachunk's 9 real-corpus misses are
-*all retrieval misses* (no retrieved unit contained the evidence) — zero
-assembly misses. Sentence-window's gap is partly assembly (4 of 11 misses
-lost retrieved evidence to budget-dropped windows). Fixing supachunk's
-remaining misses is an embedding problem, not a stitching problem.
+**The differentiators are everything around containment.** At a 240-token
+budget: supachunk-sent 80%, supachunk 76% vs sentence-window's 24% —
+windows are token-hungry and collapse when budgets tighten. Tokens @800:
+229 vs 635 for the same containment. Assembly misses: 0 (straddle-aware)
+vs sentence-window's 3. Plus exact spans, source labels, cleaning, and the
+synthetic isolation result (+20/-0, p<0.0001) showing the stitching
+machinery does exactly what it claims on its failure modes.
 
-**Budget utilization was a real lever.** `Policy(expand_to_budget=True)`
-converts unused budget (229 of 800 tokens) into containment (+3 points, the
-best flow) — at the price of more surfaced distractor values (confusion
-70%) and ~36ms assembly. Granularity is the cheaper confusion fix:
-sentence-level supachunk chunks cut confusion to 42% at identical
-containment.
-
-**Cleaning vs stitching are separated.** The same-cleaner control proves the
-furniture/hyphenation wins belong to the cleaner and the designed-category
-wins to stitching. The ±1 `neighbor` flow loses the synthetic designed
-categories only because planted values sit two chunks away; it performs
-honestly on the real corpus.
+**expand_to_budget is directionally consistent, still unproven.** +2/-0 on
+dev, +1/-0 on holdout, best flow in both — but not significant anywhere
+yet. It ships default-off.
 
 **ID stability is content addressing, not magic.** A naive pipeline hashing
 chunk text gets 6% re-embedding vs supachunk's 3–7%; positional identity
-gets 97–100%. supachunk's contribution is doing it by default, normalized
-and occurrence-disambiguated.
+gets 97–100%.
 
-**Positioning.** The defensible claim: *containment at or above
-context-expanding retrievers at a fraction of the tokens, with exact spans,
-source labels, clean text and zero assembly losses* — not "better
-retrieval".
+**Positioning (supported today):** comparable containment to competent
+context-expanding retrieval at roughly a third of the tokens, robust under
+tight budgets, with exact spans, source labels, clean text and zero
+assembly losses at the 800-token budget — on prose documentation. Claims
+about pages, PDFs and answer quality wait for M6.2.
 
 ## Findings log
 
@@ -140,3 +156,13 @@ retrieval".
 9. **Not yet measured:** containment proves the evidence reached the
    context, not that a model answers correctly from it; an LLM-judged
    end-to-end accuracy metric is future work.
+
+## Running the holdout
+
+```bash
+python benchmarks/download_holdout_corpus.py   # pinned Starlette docs (BSD-3)
+SUPACHUNK_HOLDOUT=1 pytest benchmarks/test_holdout.py -s
+```
+
+Holdout discipline: run once per claim revision, record, never iterate
+against it.

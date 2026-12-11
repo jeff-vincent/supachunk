@@ -73,17 +73,16 @@ def parse_markdown(doc_id: str, text: str) -> BenchDoc:
     return BenchDoc(doc_id=doc_id, product=doc_id, items=items, raw_pages=[text])
 
 
-def load_real_corpus() -> tuple[list[BenchDoc], list[BenchQuery]]:
-    """Load downloaded markdown + committed gold queries. Raises FileNotFoundError
-    when the corpus has not been downloaded (tests skip on that)."""
-    files = sorted(DATA_DIR.glob("*.md"))
+def load_markdown_corpus(
+    data_dir: Path, gold_file: Path, category: str
+) -> tuple[list[BenchDoc], list[BenchQuery]]:
+    """Load a downloaded markdown corpus plus its committed gold queries."""
+    files = sorted(data_dir.glob("*.md"))
     if not files:
-        raise FileNotFoundError(
-            f"no real corpus in {DATA_DIR}; run: python benchmarks/download_real_corpus.py"
-        )
+        raise FileNotFoundError(f"no corpus in {data_dir}; run the matching download script")
     docs = [parse_markdown(path.stem, path.read_text(encoding="utf-8")) for path in files]
     queries = []
-    for line in GOLD_FILE.read_text(encoding="utf-8").splitlines():
+    for line in gold_file.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         raw = json.loads(line)
@@ -91,8 +90,14 @@ def load_real_corpus() -> tuple[list[BenchDoc], list[BenchQuery]]:
             BenchQuery(
                 text=raw["query"],
                 doc_id=raw["doc_id"],
-                category="real",
+                category=category,
                 required_phrases=tuple(raw["required_phrases"]),
             )
         )
     return docs, queries
+
+
+def load_real_corpus() -> tuple[list[BenchDoc], list[BenchQuery]]:
+    """Load downloaded markdown + committed gold queries. Raises FileNotFoundError
+    when the corpus has not been downloaded (tests skip on that)."""
+    return load_markdown_corpus(DATA_DIR, GOLD_FILE, "real")

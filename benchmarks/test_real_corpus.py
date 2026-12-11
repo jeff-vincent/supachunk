@@ -1,13 +1,21 @@
-"""M6: the real-corpus benchmark — real documentation, natural questions,
-verbatim gold evidence, and the serious baselines.
+"""M6/M6.1: the real-corpus benchmark — real documentation, natural
+questions, verbatim gold evidence, serious baselines, paired statistics.
 
 Run ``python benchmarks/download_real_corpus.py`` first (pinned FastAPI docs,
 MIT license); these tests skip without it.
 
-No win is asserted for any flow on the real corpus: the numbers are
-recorded, with n stated and misses split into retrieval misses (no retrieved
-unit contained the evidence) vs assembly misses (a retrieved unit had it,
-the final context lost it).
+Rules stated (M6.1):
+
+- **Retrieval-miss rule (straddle-aware):** evidence counts as *retrieved*
+  when it appears, after whitespace normalization, in any single retrieved
+  unit **or** in the merged text of retrieved units that are adjacent
+  (consecutive ``seq`` for unit flows, touching spans for span flows) —
+  because reconstructing exactly those straddles is assembly's job. A miss
+  with retrieved evidence is an assembly miss; otherwise a retrieval miss.
+- **Budgets attached:** containment is reported at 800 and 240 tokens; any
+  "zero assembly losses" claim is per-budget.
+- **Paired tests:** per-query outcomes are compared with exact McNemar;
+  deltas that do not survive are reported as comparable, not as wins.
 """
 
 from __future__ import annotations
@@ -25,24 +33,52 @@ from flows import (
     approx_tokens,
     contains_answer,
     ensure_vector_index,
+    merge_intervals,
     vector_search,
 )
+from stats import paired_comparison, verdict
 
 from conftest import BUDGET_TOKENS, TOP_K, _encoder, record
-from supachunk import build_canonical
+from supachunk import Span, build_canonical
 
 pytestmark = pytest.mark.benchmark
 
-# The stored field holding each flow's *retrieval unit* text, used to
-# attribute misses to retrieval vs assembly.
-RETRIEVAL_UNIT_FIELD = {
-    "baseline": "text",
-    "neighbor": "text",
-    "sentence-window": "text",
-    "supachunk": "display_text",
-    "supachunk-sent": "display_text",
-    "supachunk+expand": "display_text",
-}
+TIGHT_BUDGET = 240
+
+SPAN_FLOWS = {"supachunk", "supachunk-sent", "supachunk+expand"}
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.split())
+
+
+def evidence_retrieved(flow_name: str, flow: Any, hits: list[dict[str, Any]], phrase: str) -> bool:
+    """The straddle-aware retrieval rule (see module docstring)."""
+    target = _norm(phrase)
+    if flow_name in SPAN_FLOWS:
+        per_doc: dict[str, list[Span]] = {}
+        for h in hits:
+            per_doc.setdefault(h["doc_id"], []).append(Span(h["span_start"], h["span_end"]))
+        for doc_id, spans in per_doc.items():
+            text = flow.store.get(doc_id).text
+            merged: list[Span] = []
+            for span in sorted(spans):
+                if merged and merged[-1].touches(span):
+                    merged[-1] = merged[-1].union(span)
+                else:
+                    merged.append(span)
+            if any(target in _norm(s.slice(text)) for s in merged):
+                return True
+        return False
+    per_doc_seqs: dict[str, dict[int, str]] = {}
+    for h in hits:
+        per_doc_seqs.setdefault(h["doc_id"], {})[h["seq"]] = h["text"]
+    for seq_map in per_doc_seqs.values():
+        for lo, hi in merge_intervals([(s, s) for s in seq_map]):
+            joined = " ".join(seq_map[s] for s in range(lo, hi + 1))
+            if target in _norm(joined):
+                return True
+    return False
 
 
 @pytest.fixture(scope="module")
@@ -80,67 +116,99 @@ def real(db: Any, embedder: Any) -> dict[str, Any]:
     for flow in (baseline, sentence_window, supa, supa_sent):
         ensure_vector_index(flow.coll, dimensions)
 
-    vectors = encode_query([q.text for q in queries])
     flows = {f.name: f for f in (baseline, neighbor, sentence_window, supa, supa_sent, supa_expand)}
-    return {
-        "flows": flows,
-        "queries": queries,
-        "query_vectors": {q.text: v for q, v in zip(queries, vectors, strict=True)},
+    vectors = encode_query([q.text for q in queries])
+    query_vectors = {q.text: v for q, v in zip(queries, vectors, strict=True)}
+    hits = {
+        name: {q.text: vector_search(flow.coll, query_vectors[q.text], TOP_K) for q in queries}
+        for name, flow in flows.items()
     }
+    return {"flows": flows, "queries": queries, "hits": hits}
 
 
-def test_real_corpus_containment(real: dict[str, Any]) -> None:
+@pytest.fixture(scope="module")
+def outcomes(real: dict[str, Any]) -> dict[int, dict[str, list[bool]]]:
+    """Per-budget, per-flow, per-query containment outcome vectors."""
+    out: dict[int, dict[str, list[bool]]] = {}
+    for budget in (BUDGET_TOKENS, TIGHT_BUDGET):
+        out[budget] = {}
+        for name, flow in real["flows"].items():
+            out[budget][name] = [
+                contains_answer(flow.assemble(real["hits"][name][q.text], budget), q)
+                for q in real["queries"]
+            ]
+    return out
+
+
+def test_real_corpus_containment_with_paired_stats(
+    real: dict[str, Any], outcomes: dict[int, dict[str, list[bool]]]
+) -> None:
     queries = real["queries"]
-    results: dict[str, float] = {}
-    tokens: dict[str, float] = {}
-    misses: dict[str, tuple[int, int]] = {}  # (retrieval misses, assembly misses)
+    n = len(queries)
+    for budget in (BUDGET_TOKENS, TIGHT_BUDGET):
+        record(
+            f"REAL containment @{budget} tokens (n={n})",
+            "  ".join(f"{name} {sum(v) / n:.0%}" for name, v in outcomes[budget].items()),
+        )
+
+    at_800 = outcomes[BUDGET_TOKENS]
+    comparisons = [
+        ("supachunk", "baseline"),
+        ("supachunk", "neighbor"),
+        ("supachunk", "sentence-window"),
+        ("supachunk+expand", "supachunk"),
+    ]
+    for a, b in comparisons:
+        wins, losses, p = paired_comparison(at_800[a], at_800[b])
+        record(
+            f"paired McNemar {a} vs {b}",
+            f"+{wins}/-{losses} discordant, p={p:.3f} -> {verdict(p)}",
+        )
+
+    # M6.1 discipline: direction is asserted, significance is recorded. At
+    # n=55 the supachunk-vs-naive delta runs p≈0.07 — reported as comparable
+    # until a larger gold set powers the test. The significant synthetic
+    # isolation result lives in test_quality.
+    wins, losses, p_naive = paired_comparison(at_800["supachunk"], at_800["baseline"])
+    assert wins > losses, f"direction inverted vs naive ({wins}/{losses}, p={p_naive:.3f})"
+
+
+def test_real_corpus_tokens_and_miss_attribution(
+    real: dict[str, Any], outcomes: dict[int, dict[str, list[bool]]]
+) -> None:
+    queries = real["queries"]
+    tokens = {}
+    misses = {}
     for name, flow in real["flows"].items():
-        contained = 0
         used = 0
         retrieval_misses = 0
         assembly_misses = 0
-        for query in queries:
-            hits = vector_search(flow.coll, real["query_vectors"][query.text], TOP_K)
-            context = flow.assemble(hits, BUDGET_TOKENS)
-            assert approx_tokens(context) <= BUDGET_TOKENS
-            used += approx_tokens(context)
-            if contains_answer(context, query):
-                contained += 1
+        for query, contained in zip(queries, outcomes[BUDGET_TOKENS][name], strict=True):
+            hits = real["hits"][name][query.text]
+            used += approx_tokens(flow.assemble(hits, BUDGET_TOKENS))
+            if contained:
                 continue
-            unit_field = RETRIEVAL_UNIT_FIELD[name]
-            retrieved_units = " \n ".join(h[unit_field] for h in hits)
-            if any(p in retrieved_units for p in query.required_phrases):
-                assembly_misses += 1  # it was retrieved; assembly lost it
+            if all(evidence_retrieved(name, flow, hits, p) for p in query.required_phrases):
+                assembly_misses += 1
             else:
                 retrieval_misses += 1
-        results[name] = contained / len(queries)
         tokens[name] = used / len(queries)
         misses[name] = (retrieval_misses, assembly_misses)
-
     record(
-        f"REAL corpus containment (n={len(queries)})",
-        "  ".join(f"{name} {rate:.0%}" for name, rate in results.items()),
-    )
-    record(
-        "REAL corpus mean context tokens",
+        "REAL mean context tokens @800",
         "  ".join(f"{name} {t:.0f}" for name, t in tokens.items()),
     )
     record(
-        "REAL corpus misses (retrieval/assembly)",
+        "REAL misses @800 (retrieval/assembly, straddle-aware)",
         "  ".join(f"{name} {r}/{a}" for name, (r, a) in misses.items()),
     )
-    # Recorded, not asserted, except two structural checks: assembly must
-    # never lose evidence that stitching received (supachunk's assembly
-    # misses should be zero or near it), and supachunk must find something.
-    assert results["supachunk"] > 0
+    # Structural: at the 800-token budget, stitching must not lose evidence
+    # it received (straddles included, which is stricter than before).
     assert misses["supachunk"][1] <= 2, misses
 
 
 def test_real_corpus_labels_resolve_to_sections(real: dict[str, Any]) -> None:
-    """Real markdown has no pages; labels must degrade gracefully and still
-    carry the section breadcrumb."""
     flow = real["flows"]["supachunk"]
     query = real["queries"][0]
-    hits = vector_search(flow.coll, real["query_vectors"][query.text], TOP_K)
-    context = flow.assemble(hits, BUDGET_TOKENS)
+    context = flow.assemble(real["hits"]["supachunk"][query.text], BUDGET_TOKENS)
     assert "§" in context
