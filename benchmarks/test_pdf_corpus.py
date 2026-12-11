@@ -40,6 +40,7 @@ from flows import (
     ensure_vector_index,
     vector_search,
 )
+from scoring import evidence_retrieved
 from stats import paired_comparison, verdict
 
 from conftest import BUDGET_TOKENS, TOP_K, _encoder, record
@@ -142,21 +143,35 @@ def test_pdf_containment_and_furniture(pdf: dict[str, Any]) -> None:
         straddle_rates.append(f"{name} {got}/{len(straddle)}")
     record(f"PDF straddle containment @800 (n={len(straddle)})", "  ".join(straddle_rates))
 
-    # Furniture leakage into assembled contexts.
+    # Furniture leakage into assembled contexts, plus miss attribution.
     leaks = {}
     tokens = {}
+    misses: dict[str, tuple[int, int]] = {}
     for name, flow in pdf["flows"].items():
         count = 0
         used = 0
-        for q in queries:
-            context = flow.assemble(pdf["hits"][name][q.text], BUDGET_TOKENS)
+        retrieval_misses = 0
+        assembly_misses = 0
+        for q, contained in zip(queries, outcomes_800[name], strict=True):
+            hits = pdf["hits"][name][q.text]
+            context = flow.assemble(hits, BUDGET_TOKENS)
             used += approx_tokens(context)
             normalized = " ".join(context.split())
             count += sum(1 for f in pdf["furniture"][q.doc_id] if f in normalized)
+            if not contained:
+                if all(evidence_retrieved(name, flow, hits, p) for p in q.required_phrases):
+                    assembly_misses += 1
+                else:
+                    retrieval_misses += 1
         leaks[name] = count
         tokens[name] = used / n
+        misses[name] = (retrieval_misses, assembly_misses)
     record("PDF furniture leaks in contexts", "  ".join(f"{k} {v}" for k, v in leaks.items()))
     record("PDF mean context tokens @800", "  ".join(f"{k} {v:.0f}" for k, v in tokens.items()))
+    record(
+        "PDF misses @800 (retrieval/assembly, straddle-aware)",
+        "  ".join(f"{name} {r}/{a}" for name, (r, a) in misses.items()),
+    )
 
     wins, losses, p = paired_comparison(outcomes_800["supachunk"], outcomes_800["baseline"])
     record(

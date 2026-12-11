@@ -33,52 +33,17 @@ from flows import (
     approx_tokens,
     contains_answer,
     ensure_vector_index,
-    merge_intervals,
     vector_search,
 )
+from scoring import evidence_retrieved
 from stats import paired_comparison, verdict
 
 from conftest import BUDGET_TOKENS, TOP_K, _encoder, record
-from supachunk import Span, build_canonical
+from supachunk import build_canonical
 
 pytestmark = pytest.mark.benchmark
 
 TIGHT_BUDGET = 240
-
-SPAN_FLOWS = {"supachunk", "supachunk-sent", "supachunk+expand"}
-
-
-def _norm(text: str) -> str:
-    return " ".join(text.split())
-
-
-def evidence_retrieved(flow_name: str, flow: Any, hits: list[dict[str, Any]], phrase: str) -> bool:
-    """The straddle-aware retrieval rule (see module docstring)."""
-    target = _norm(phrase)
-    if flow_name in SPAN_FLOWS:
-        per_doc: dict[str, list[Span]] = {}
-        for h in hits:
-            per_doc.setdefault(h["doc_id"], []).append(Span(h["span_start"], h["span_end"]))
-        for doc_id, spans in per_doc.items():
-            text = flow.store.get(doc_id).text
-            merged: list[Span] = []
-            for span in sorted(spans):
-                if merged and merged[-1].touches(span):
-                    merged[-1] = merged[-1].union(span)
-                else:
-                    merged.append(span)
-            if any(target in _norm(s.slice(text)) for s in merged):
-                return True
-        return False
-    per_doc_seqs: dict[str, dict[int, str]] = {}
-    for h in hits:
-        per_doc_seqs.setdefault(h["doc_id"], {})[h["seq"]] = h["text"]
-    for seq_map in per_doc_seqs.values():
-        for lo, hi in merge_intervals([(s, s) for s in seq_map]):
-            joined = " ".join(seq_map[s] for s in range(lo, hi + 1))
-            if target in _norm(joined):
-                return True
-    return False
 
 
 @pytest.fixture(scope="module")

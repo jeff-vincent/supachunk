@@ -171,11 +171,13 @@ class SupachunkFlow:
 
 
 def contains_answer(context: str, query: BenchQuery) -> bool:
-    """Whitespace-normalized containment: evidence sentences wrap across
-    source lines in raw text, and penalizing a flow for `\\n` vs space would
-    be a metric artifact, not a quality difference."""
-    normalized = " ".join(context.split())
-    return all(" ".join(p.split()) in normalized for p in query.required_phrases)
+    """Folded containment (see scoring.fold): parsers disagree about
+    ligatures, Unicode forms and line-break hyphenation, and raw-text
+    newlines wrap evidence — none of which is a quality difference."""
+    from scoring import fold
+
+    folded = fold(context)
+    return all(fold(p) in folded for p in query.required_phrases)
 
 
 class CleanedBaselineFlow(BaselineFlow):

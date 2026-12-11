@@ -55,35 +55,42 @@ once, never tuned against): pinned Starlette docs, **n=26**:
 ```text
                            baseline  cleaned  neighbor  sent-window  supachunk  supa-sent  supa+expand
 synthetic overall             46%      46%      52%        86%         86%        86%         86%
-REAL @800 (n=55)              73%       —       84%        84%         84%        84%         87%
-REAL @240 (n=55)              73%       —       76%        24%         76%        80%         78%
-REAL mean tokens @800         122       —       285        635         229        208         758
-REAL misses @800 (retr/asm)  15/0       —       9/0        6/3         9/0        8/1         7/0
+REAL @800 (n=55)              71%       —       85%        84%         84%        84%         89%
+REAL @240 (n=55)              71%       —       78%        24%         78%        80%         80%
+REAL mean tokens @800         123       —       282        635         233        208         758
+REAL misses @800 (retr/asm)  16/0       —       8/0        6/3         9/0        8/1         6/0
 HOLDOUT @800 (n=26)           85%       —       92%        92%         92%        88%         96%
 HOLDOUT @240 (n=26)           85%       —       77%        54%         85%        73%         85%
+(HOLDOUT rows predate the folded metric; the next holdout run belongs to
+ the next claim revision and will re-measure.)
 
-paired McNemar @800 (real, n=55):
-  supachunk vs baseline        +7/-1  p=0.070  comparable (not significant)
-  supachunk vs neighbor        +1/-1  p=1.000  comparable
+paired McNemar @800 (real, n=55, folded metric):
+  supachunk vs baseline        +8/-1  p=0.039  significant
+  supachunk vs neighbor        +0/-1  p=1.000  comparable
   supachunk vs sentence-window +5/-5  p=1.000  comparable
-  supachunk+expand vs supachunk +2/-0 p=0.500  comparable
+  supachunk+expand vs supachunk +3/-0 p=0.250  comparable
   synthetic supachunk vs cleaned-baseline +20/-0  p<0.0001  significant
 HOLDOUT McNemar: supachunk vs baseline +2/-0 p=0.500; expand vs supachunk
   +1/-0 p=1.000 — underpowered at n=26 by construction; the holdout is a
   no-regression check, not evidence.
 HOLDOUT floor=0.95: 88% vs 92% unfloored (one query) -> no detectable loss
 
-PDF gate (Docling-parsed, page-anchored gold, n=18, 2 cross-page straddles):
+PDF gate (Docling-parsed, page-anchored gold, n=18, 2 cross-page straddles;
+folded containment — see measurement rules):
                            baseline  cleaned  neighbor  sent-window  supachunk
-PDF @800                      22%      44%      28%        17%         56%
-PDF @240                      22%      44%      28%         0%         50%
+PDF @800                      28%      44%      56%        39%         56%
+PDF @240                      28%      44%      44%        11%         50%
 PDF straddles (n=2)           0/2      1/2      0/2        0/2         1/2
 PDF furniture leaks             0        0        1          6           0
 PDF mean tokens @800          122      105      341        707         281
-PDF McNemar: pipeline (supachunk vs naive) +6/-0 p=0.031 SIGNIFICANT;
-  parser effect +4/-0 p=0.125; layer effect +2/-0 p=0.500 (n=18, underpowered)
+PDF misses (retr/assembly)   12/1     10/0      8/0        9/2         8/0
+PDF McNemar: pipeline (supachunk vs naive) +5/-0 p=0.062 comparable;
+  parser effect +3/-0 p=0.250; layer effect +2/-0 p=0.500 (n=18, underpowered)
 PDF page-label accuracy: 9/10 evidence-carrying passages report the gold page
 PDF furniture: 330 items typed by Docling, 100% removed at ingest
+PDF evidence audit: of 18 gold phrases, pypdf's raw text contains 16 after
+  folding; the only 2 truly absent are the cross-page straddles, where
+  interleaved furniture breaks the sentence.
 wrong-doc value confusion (synthetic): naive 38%  sent-window 48%  supachunk 56%  supa-sent 42%  expand 70%
 re-embed after top edit: positional 100%  content-hash-naive 6%  supachunk 3%
 stitch p95 @1k docs: 0.09ms (memory), 0.32ms (SQLite)
@@ -91,9 +98,13 @@ stitch p95 @1k docs: 0.09ms (memory), 0.32ms (SQLite)
 
 ## Measurement rules (M6.1)
 
-- **Containment** is whitespace-normalized on both sides: evidence wraps
-  across source lines in raw text, and penalizing a flow for `\n` vs space
-  would be a metric artifact.
+- **Containment is folded** (`scoring.fold`): ligatures, NFKC, line-break
+  de-hyphenation and whitespace are normalized on both sides, because
+  parsers disagree about encodings (pypdf emits `ﬁ` and `trans- formations`
+  where Docling emits `fi` and `transformations`) and penalizing a flow for
+  its parser's encoding choices is a metric artifact. An evidence audit on
+  the PDF gold set found 6 of the naive flow's misses were such artifacts
+  before folding.
 - **Fair assembly**: the neighbor baseline interval-merges overlapping
   expansions; the sentence-window baseline dedupes at sentence level
   (greedy by score) — both are competent implementations, not strawmen.
@@ -109,10 +120,14 @@ stitch p95 @1k docs: 0.09ms (memory), 0.32ms (SQLite)
 
 ## What the numbers do and don't say
 
-**After fairness fixes, the real-corpus flows converge.** Competent
-neighbor expansion and sentence-window dedupe tie supachunk at 84% @800;
-supachunk vs naive is +11 points at p=0.07 — *suggestive, not significant*
-at n=55. The honest claim is **comparable containment**, full stop.
+**After fairness fixes, the real-corpus flows converge — but the naive gap
+is now significant.** Competent neighbor expansion and sentence-window
+dedupe sit at 84–85% @800 with supachunk at 84%; under the folded metric
+supachunk vs naive is +8/−1 at **p=0.039, significant**, while every
+flow-vs-flow comparison among the expanding approaches stays comparable
+(vs neighbor the discordants are +0/−1). The claim versus competitors is
+**comparable containment**, full stop; the claim versus naive pipelines is
+now a tested +13.
 
 **The token story is real but narrowest where it matters.** Against
 window-based retrieval: 229 vs 635 tokens (~1/3) at equal containment, and
@@ -154,25 +169,34 @@ claim revision.
 chunk text gets 6% re-embedding vs supachunk's 3–7%; positional identity
 gets 97–100%.
 
-**The PDF gate produced the first significant real-data win.** On
-adversarial PDFs (two-column ACL papers, a 76-page NIST report; pypdf raw
-text as the naive input because that is what naive pipelines ship), the
-full pipeline — Docling parsing + supachunk — beats the naive pipeline 56%
-vs 22%, **+6/−0, p=0.031**, while sentence-window collapses (17% @800, 0%
-@240) and page labels are right 9/10 times. Decomposition is honest:
-roughly half the gap is the parser (22→44, p=0.125) and half is
-supachunk's layer on top (44→56, p=0.500) — individually underpowered at
-n=18, jointly significant. Growing the PDF gold set is the obvious next
-step for component-level claims.
+**The PDF gate's apparent win was mostly a metric artifact — and the real
+signal is narrower and more interesting.** Before folding, "Docling +
+supachunk beats pypdf + naive chunks" read +6/−0 at p=0.031; the evidence
+audit showed 6 of naive's misses were ligature/hyphenation artifacts, and
+folding both sides moved the comparison to +5/−0 at p=0.062 — suggestive,
+not significant at n=18, with roughly half the directional gap from the
+parser (22→44 unfolded; +3/−0 p=0.25 folded) and a +2/−0 layer effect on
+top. Neighbor expansion ties supachunk at 56%. What genuinely failed in
+raw pypdf text: the two **cross-page straddles**, where interleaved
+furniture breaks the sentence — the only gold phrases truly absent. The
+furniture cleaner demonstrably works (330/330 typed items removed) but
+furniture *leakage into contexts* did not differentiate flows here; its
+measured harm is breaking cross-page evidence at extraction time. Page
+labels: 9/10 — though page tagging for non-straddling chunks is cheap for
+any page-wise loader; the supachunk-specific part (chunks crossing pages)
+rests on n=2 and is untested. Next increment, recorded in the spec: a
+Docling-native `HybridChunker` baseline (the comparison that matters),
+≥50 PDF queries with ≥10 straddles, then the accuracy gate.
 
-**Positioning (supported today):** comparable containment to competent
-context-expanding retrieval on prose documentation, with roughly a third
+**Positioning (supported today):** on prose documentation, a significant
+containment gain over naive pipelines (+13, p=0.039) and comparable
+containment to competent context-expanding retrieval, with roughly a third
 of the tokens of window-based retrieval and a modest (~20%) reduction
 against neighbor expansion; graceful degradation under tight budgets where
 window-based retrieval collapses; exact spans, source labels, clean text;
-zero assembly losses for supachunk/+expand at the 800-token budget — and,
-on furniture-heavy PDF input, a significant pipeline-level containment win
-with page-accurate labels that no baseline flow can produce at all.
+zero assembly losses for supachunk/+expand at the 800-token budget. On
+PDFs, nothing is claimed yet: the pipeline-level direction is suggestive
+(p=0.062, n=18) and the cross-page/furniture story rests on two queries.
 Answer-quality claims wait for the accuracy gate.
 
 ## Findings log
@@ -203,13 +227,19 @@ Answer-quality claims wait for the accuracy gate.
 7. **Open:** content-normalizing splitters (dropped commas, bullet prefixes,
    rejoined hyphenation, ellipsis truncation) fail loudly rather than align;
    widening the fuzzy fallback is a candidate improvement.
-8. **Open:** PDF corpus via Docling — the harness ships
-   (`pdf_corpus.py`, `test_pdf_corpus.py`, skipped without `docling` and a
-   prepared corpus); page labels, furniture cleaning and cross-page
-   handling on real parser output are the next evidence to collect.
-9. **Not yet measured:** containment proves the evidence reached the
-   context, not that a model answers correctly from it; an LLM-judged
-   end-to-end accuracy metric is future work.
+8. **Run, verdict pending power:** the Docling PDF gate ran (n=18,
+   page-anchored gold, two straddles). After the folded-metric fix the
+   pipeline-level direction is suggestive (p=0.062), neighbor ties
+   supachunk, and the genuine naive failures are the two cross-page
+   straddles broken by interleaved furniture. Needed before any PDF claim:
+   a Docling-native `HybridChunker` baseline, ≥50 queries with ≥10
+   straddles.
+9. **Fixed (metric):** six of naive's PDF misses were ligature/hyphenation
+   artifacts; containment now folds encodings on both sides
+   (`scoring.fold`).
+10. **Not yet measured:** containment proves the evidence reached the
+    context, not that a model answers correctly from it; an LLM-judged
+    end-to-end accuracy metric is future work.
 
 ## Running the holdout
 
