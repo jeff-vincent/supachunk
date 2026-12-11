@@ -17,17 +17,19 @@ preprocessing/assembly layer differs:
 Shared across all flows: corpus, semchunk settings, voyage-4-nano embeddings,
 MongoDB Atlas Local (Docker) with `$vectorSearch`, top-k and the token budget.
 
-Two corpora:
+Four corpora:
 
 - **Synthetic** (`corpus.py`): 10 docs × 5 designed query categories
   (`midsentence`, `bridge`, neutral `control`, adversarial `footnote`,
   `crosspage`), plus furniture, hyphenation artifacts, duplicated safety
   warnings and shared boilerplate. Multi-seed variance in `test_variance.py`.
-- **Real** (`test_real_corpus.py`): pinned FastAPI documentation (MIT,
+- **Real (dev)** (`test_real_corpus.py`): pinned FastAPI documentation (MIT,
   tag 0.115.0 via `download_real_corpus.py`, 12 files) with **55**
   hand-written gold queries whose answers are verbatim substrings
   (`real_gold.jsonl`). Misses are attributed to retrieval vs assembly. No
   win is asserted for any flow here — numbers are recorded.
+- **Holdout** (`test_holdout.py`): pinned Starlette documentation (BSD-3,
+  n=26), env-gated, a no-regression check only.
 - **PDF** (`test_pdf_corpus.py`): Docling-parsed PDFs with typed furniture
   and real page numbers — the harness for supachunk's page/furniture
   claims. Skips unless `docling` is installed and a corpus + gold set are
@@ -118,9 +120,23 @@ property at this budget, not a family property.
 dev, +1/-0 on holdout, best flow in both — but not significant anywhere
 yet. It ships default-off.
 
+**Against the cheapest flow, supachunk is the costlier option.** Naive uses
+the fewest tokens of all (122); supachunk spends ~2× that (229) for +11
+points at p=0.07, and under a 240-token budget it has no real advantage
+over naive (dev +3, holdout 85/85 tie). "Fewer tokens" is true only
+against the expanding retrievers — weigh accordingly.
+
+**Confusion is measured only on the synthetic corpus**, where the
+distractors were planted; real-corpus confusion and its effect on answers
+are unmeasured until the accuracy gate (M6.2).
+
 **The holdout is a no-regression check, not evidence.** n=26 means ~4
 points per query and naive scores 85%, leaving little headroom; a corpus
 where the baseline struggles (the PDF gate) would be more informative.
+It is also **spent for this claim revision** — it validated the floor and
+retired the supachunk-sent tight-budget claim; any further tuning against
+it would break the discipline rule, so the next run requires the next
+claim revision.
 
 **ID stability is content addressing, not magic.** A naive pipeline hashing
 chunk text gets 6% re-embedding vs supachunk's 3–7%; positional identity
@@ -158,11 +174,8 @@ carries the case for a *distinct* advantage.
 5. **Fixed (lever):** whole-passage dropping underfilled budgets;
    `Policy(expand_to_budget=True)` grows passages paragraph-wise into
    unused budget and is the best real-corpus flow (+3 points).
-6. **Open (P2 evidence):** footnote-held values stay at ~30% parity for
-   every flow — only typed footnote links can fix this. (This read 40% in
-   an earlier corpus revision; the corpus generator changed products and
-   values between revisions, and at 10 queries per category each query is
-   10 points.)
+6. **Open (P2 evidence):** footnote-held values sit at ~30% parity for
+   every flow (n=10/category); only typed footnote links can fix this.
 7. **Open:** content-normalizing splitters (dropped commas, bullet prefixes,
    rejoined hyphenation, ellipsis truncation) fail loudly rather than align;
    widening the fuzzy fallback is a candidate improvement.
