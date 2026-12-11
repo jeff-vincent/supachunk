@@ -76,15 +76,19 @@ built-in entirely** — profiles only configure the built-in one.
 
 ## Chunk IDs
 
-Schema version 1:
+Schema version 2:
 
 ```text
-sha256("supachunk-id" \0 "1" \0 canonical_hash \0 normalize(chunk_text))
+sha256("supachunk-id" \0 "2" \0 canonical_hash \0 occurrence \0 normalize(chunk_text))
 ```
 
 where `normalize` collapses whitespace runs to single spaces and strips the
-ends. Full hex digest — no truncation, no collision budget to reason about.
-Unknown schema versions raise instead of guessing. The recipe is pinned by
+ends, and `occurrence` counts prior chunks with identical normalized text in
+the same document. The ordinal came out of benchmarking: repeated boilerplate
+collided (2.4% of chunks), so ID-keyed upserts silently dropped locations;
+counting only identical chunks keeps the ordinal stable under edits anywhere
+else. Full hex digest — no truncation, no collision budget to reason about.
+Unknown schema versions raise instead of guessing. Each version is pinned by
 golden vectors; see [Chunk IDs](./guides/chunk-ids.md).
 
 ## Alignment

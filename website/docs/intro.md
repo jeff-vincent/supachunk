@@ -32,7 +32,7 @@ section it came from*, everything else follows cheaply and deterministically:
   geometry: `[Doc A · p.4–5 · §2.3 Pricing]`.
 - **Stable IDs** — chunk identity survives re-ingests because it hashes content, not
   position in a list.
-- **Lint** — mid-sentence starts, tiny chunks and split tables are detectable because
+- **Lint** (v0.2) — mid-sentence starts, tiny chunks and split tables are detectable because
   boundaries are known.
 
 ## The problems it solves

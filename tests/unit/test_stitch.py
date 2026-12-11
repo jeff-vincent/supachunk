@@ -271,3 +271,55 @@ def test_bridge_and_section_helpers_handle_empty_input(doc: CanonicalDocument) -
     # A span covering only separator text touches no segment.
     sep_start = doc.text.index("\n\n")
     assert _common_section_path(doc, Span(sep_start, sep_start + 2)) == ()
+
+
+def test_relative_score_floor_drops_weak_documents(doc: CanonicalDocument, store: DocStore) -> None:
+    other = make_doc("Entirely unrelated distractor content lives here.")
+    store.put("weak", other)
+    hits = [
+        (chunk_at(doc, "doc-1", 0, 40), 0.9),
+        (chunk_at(other, "weak", 0, 30), 0.3),
+    ]
+    unfloored = stitch(hits, store, Policy(**NO_SNAP))
+    assert {p.doc_id for p in unfloored} == {"doc-1", "weak"}
+    floored = stitch(hits, store, Policy(relative_score_floor=0.5, **NO_SNAP))
+    assert {p.doc_id for p in floored} == {"doc-1"}
+
+
+def test_max_passages_per_doc_keeps_best_scored(doc: CanonicalDocument, store: DocStore) -> None:
+    support = doc.text.index("Support is available")
+    hits = [
+        (chunk_at(doc, "doc-1", 0, 30), 0.4),
+        (chunk_at(doc, "doc-1", support, support + 30), 0.9),
+    ]
+    capped = stitch(hits, store, Policy(gap=0, max_passages_per_doc=1, **NO_SNAP))
+    assert len(capped) == 1
+    assert capped[0].best_score == 0.9
+
+
+def test_expand_to_budget_fills_unused_budget(doc: CanonicalDocument, store: DocStore) -> None:
+    mid = doc.text.index("usage-based")
+    hits = [(chunk_at(doc, "doc-1", mid, mid + 10), 0.9)]
+    tight = stitch(hits, store, Policy(snap="sentence", budget_tokens=10_000))
+    grown = stitch(
+        hits, store, Policy(snap="sentence", budget_tokens=10_000, expand_to_budget=True)
+    )
+    assert len(grown) == 1
+    assert len(grown[0].text) > len(tight[0].text)
+    # Expansion proceeds by whole paragraphs of canonical text.
+    assert grown[0].text in doc.text.replace(doc.text[grown[0].span.end :], "")
+
+
+def test_expand_to_budget_respects_budget_and_blockers(
+    doc: CanonicalDocument, store: DocStore
+) -> None:
+    mid = doc.text.index("usage-based")
+    hits = [(chunk_at(doc, "doc-1", mid, mid + 10), 0.9)]
+    policy = Policy(snap="sentence", budget_tokens=40, expand_to_budget=True)
+    passages = stitch(hits, store, policy)
+    from supachunk.stitch import _default_token_counter
+
+    assert sum(_default_token_counter(p.render()) for p in passages) <= 40
+    # The footnote segment is never swallowed by expansion.
+    big = stitch(hits, store, Policy(snap="sentence", budget_tokens=10_000, expand_to_budget=True))
+    assert "See appendix A." not in big[0].text or "appendix" not in doc.text

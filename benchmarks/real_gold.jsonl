@@ -1,0 +1,55 @@
+{"query": "In FastAPI, when a third party library does not support await, how should I declare my path operation functions?", "doc_id": "async", "required_phrases": ["doesn't have support for using"]}
+{"query": "What does FastAPI call operations whose execution time is mostly spent waiting for input and output?", "doc_id": "async", "required_phrases": ["\"I/O bound\" operations"]}
+{"query": "Is concurrency the same thing as parallelism according to the FastAPI docs?", "doc_id": "async", "required_phrases": ["It is different from **\"parallelism\"**"]}
+{"query": "Where can the await keyword be used in FastAPI applications?", "doc_id": "async", "required_phrases": ["You can only use `await` inside of functions created with `async def`"]}
+{"query": "Can I mix def and async def across my FastAPI path operation functions?", "doc_id": "async", "required_phrases": ["You can mix `def` and `async def` in your *path operation functions* as much as you need"]}
+{"query": "What separates the query key-value pairs in a URL?", "doc_id": "query-params", "required_phrases": ["separated by `&` characters"]}
+{"query": "What happens to query parameters when you declare them with Python types in FastAPI?", "doc_id": "query-params", "required_phrases": ["they are converted to that type and validated against it"]}
+{"query": "How do you make a query parameter required in FastAPI?", "doc_id": "query-params", "required_phrases": ["you can just not declare any default value"]}
+{"query": "How do you declare an optional query parameter q in FastAPI?", "doc_id": "query-params", "required_phrases": ["the function parameter `q` will be optional"]}
+{"query": "Why can query parameters be optional with defaults in FastAPI?", "doc_id": "query-params", "required_phrases": ["they can be optional and can have default values"]}
+{"query": "What syntax does FastAPI use for declaring path parameters?", "doc_id": "path-params", "required_phrases": ["with the same syntax used by Python format strings"]}
+{"query": "How do you declare the type of a path parameter in FastAPI?", "doc_id": "path-params", "required_phrases": ["using standard Python type annotations"]}
+{"query": "What benefit do typed path parameters give you in your editor?", "doc_id": "path-params", "required_phrases": ["editor support inside of your function, with error checks"]}
+{"query": "When a typed path parameter receives 3 in the URL, what type does the function get?", "doc_id": "path-params", "required_phrases": ["as a Python `int`, not a string"]}
+{"query": "What is the path parameter item_id passed to the function as?", "doc_id": "path-params", "required_phrases": ["passed to your function as the argument `item_id`"]}
+{"query": "How does a client send data to a FastAPI API?", "doc_id": "body", "required_phrases": ["you send it as a **request body**"]}
+{"query": "What is the difference between a request body and a response body?", "doc_id": "body", "required_phrases": ["A **request** body is data sent by the client to your API"]}
+{"query": "What does FastAPI use to declare a request body?", "doc_id": "body", "required_phrases": ["Pydantic", "models with all their power and benefits"]}
+{"query": "Which HTTP methods should be used to send a request body?", "doc_id": "body", "required_phrases": ["`POST` (the more common), `PUT`, `DELETE` or `PATCH`"]}
+{"query": "What does FastAPI say about sending a body with a GET request?", "doc_id": "body", "required_phrases": ["has an undefined behavior in the specifications"]}
+{"query": "What class do FastAPI data models inherit from?", "doc_id": "body", "required_phrases": ["a class that inherits from `BaseModel`"]}
+{"query": "What status code range signals a client error in an API?", "doc_id": "handling-errors", "required_phrases": ["in the range of **400** (from 400 to 499)"]}
+{"query": "What do status codes in the 400 range mean?", "doc_id": "handling-errors", "required_phrases": ["there was an error from the client"]}
+{"query": "What do you use to return HTTP error responses to a client in FastAPI?", "doc_id": "handling-errors", "required_phrases": ["you use `HTTPException`"]}
+{"query": "What kind of object is HTTPException?", "doc_id": "handling-errors", "required_phrases": ["a normal Python exception with additional data relevant for APIs"]}
+{"query": "What kinds of clients might consume errors from a FastAPI API?", "doc_id": "handling-errors", "required_phrases": ["a code from someone else, an IoT device"]}
+{"query": "What is a middleware in FastAPI?", "doc_id": "middleware", "required_phrases": ["works with every **request** before it is processed by any specific *path operation*"]}
+{"query": "How do you create a middleware in FastAPI?", "doc_id": "middleware", "required_phrases": ["you use the decorator `@app.middleware(\"http\")` on top of a function"]}
+{"query": "What prefix should custom proprietary response headers use?", "doc_id": "middleware", "required_phrases": ["custom proprietary headers can be added"]}
+{"query": "When do dependencies with yield run relative to middleware?", "doc_id": "middleware", "required_phrases": ["the exit code will run *after* the middleware"]}
+{"query": "What does the fastapi dev output line with the URL tell you?", "doc_id": "first-steps", "required_phrases": ["the URL where your app is being served"]}
+{"query": "What do you see at the /docs URL of a FastAPI app?", "doc_id": "first-steps", "required_phrases": ["You will see the automatic interactive API documentation"]}
+{"query": "What do you see at the /redoc URL of a FastAPI app?", "doc_id": "first-steps", "required_phrases": ["You will see the alternative automatic documentation"]}
+{"query": "What is a schema according to the FastAPI first steps docs?", "doc_id": "first-steps", "required_phrases": ["is a definition or description of something"]}
+{"query": "How do you declare the HTTP status code for a FastAPI response?", "doc_id": "response-status-code", "required_phrases": ["with the parameter `status_code` in any of the *path operations*"]}
+{"query": "Is status_code a parameter of the path operation function or of the decorator?", "doc_id": "response-status-code", "required_phrases": ["is a parameter of the \"decorator\" method (`get`, `post`, etc)"]}
+{"query": "What does the status_code parameter receive?", "doc_id": "response-status-code", "required_phrases": ["receives a number with the HTTP status code"]}
+{"query": "Besides a number, what else can status_code receive?", "doc_id": "response-status-code", "required_phrases": ["can alternatively also receive an `IntEnum`"]}
+{"query": "What does FastAPI's OpenAPI output state for status codes without a body?", "doc_id": "response-status-code", "required_phrases": ["state there is no response body"]}
+{"query": "How do you define cookie parameters in FastAPI?", "doc_id": "cookie-params", "required_phrases": ["define Cookie parameters the same way you define `Query` and `Path` parameters"]}
+{"query": "What is the Cookie class related to in FastAPI?", "doc_id": "cookie-params", "required_phrases": ["`Cookie` is a \"sister\" class of `Path` and `Query`"]}
+{"query": "Why must you use Cookie explicitly to declare cookies?", "doc_id": "cookie-params", "required_phrases": ["To declare cookies, you need to use `Cookie`"]}
+{"query": "What are Query, Path and Cookie actually, when imported from fastapi?", "doc_id": "cookie-params", "required_phrases": ["those are actually functions that return special classes"]}
+{"query": "How do you define header parameters in FastAPI?", "doc_id": "header-params", "required_phrases": ["define Header parameters the same way you define `Query`, `Path` and `Cookie` parameters"]}
+{"query": "Why must you use Header explicitly to declare headers?", "doc_id": "header-params", "required_phrases": ["To declare headers, you need to use `Header`"]}
+{"query": "What character separates most standard HTTP headers?", "doc_id": "header-params", "required_phrases": ["separated by a \"hyphen\" character, also known as the \"minus symbol\""]}
+{"query": "Does Header provide anything beyond Path, Query and Cookie?", "doc_id": "header-params", "required_phrases": ["a little extra functionality on top of what `Path`, `Query` and `Cookie` provide"]}
+{"query": "How do you serve static files in FastAPI?", "doc_id": "static-files", "required_phrases": ["serve static files automatically from a directory using `StaticFiles`"]}
+{"query": "What does mounting mean in FastAPI?", "doc_id": "static-files", "required_phrases": ["adding a complete \"independent\" application in a specific path"]}
+{"query": "Which requests does a mounted /static sub-application handle?", "doc_id": "static-files", "required_phrases": ["any path that starts with `\"/static\"` will be handled by it"]}
+{"query": "What does the directory argument of StaticFiles refer to?", "doc_id": "static-files", "required_phrases": ["the name of the directory that contains your static files"]}
+{"query": "When do FastAPI background tasks run?", "doc_id": "background-tasks", "required_phrases": ["background tasks to be run *after* returning a response"]}
+{"query": "Why are background tasks useful?", "doc_id": "background-tasks", "required_phrases": ["the client doesn't really have to be waiting for the operation to complete"]}
+{"query": "How do you register a task function on the background tasks object?", "doc_id": "background-tasks", "required_phrases": ["with the method `.add_task()`"]}
+{"query": "Can a background task function be async or sync?", "doc_id": "background-tasks", "required_phrases": ["It can be an `async def` or normal `def` function"]}

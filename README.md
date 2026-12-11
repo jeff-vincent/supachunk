@@ -5,7 +5,7 @@
 Span-tracked RAG preprocessing. supachunk sits between a parser or splitter and a
 vector store (ingest), and between the vector store and the LLM prompt (context
 assembly). Every chunk gets a stable identity and an exact position in one canonical
-text; position then drives stitching, labelling, stable IDs and lint — deterministically,
+text; position then drives stitching, labelling and stable IDs — deterministically,
 with no LLM calls and zero required dependencies.
 
 > Status: v0.1 feature-complete — canonical builder, cleaning, alignment, IDs,

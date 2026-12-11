@@ -4,6 +4,59 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `Policy.relative_score_floor` and `Policy.max_passages_per_doc` — passage
+  admission knobs for trading recall against attribution precision
+  (benchmark-driven: healing surfaces wrong-document values; a 0.95 floor cut
+  confusion from 56% to 28% at ~2 points of containment).
+- `Policy.expand_to_budget` — spend unused budget growing passages outward
+  paragraph-by-paragraph (best score first, footnote/furniture-blocked,
+  sibling-overlap-safe), addressing whole-passage dropping's underfill.
+- M6 benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window
+  baselines, a sentence-granularity supachunk flow (separating retrieval
+  granularity from assembly), multi-seed variance, content-mangler alignment
+  stress, edit-position-controlled stability with a content-hash-identity
+  control, a real-corpus harness (pinned FastAPI docs, 55 verbatim gold
+  queries, retrieval-vs-assembly miss attribution) and a Docling PDF-corpus
+  harness.
+- M6.2 PDF gate (run; verdict pending power): Docling-parsed adversarial
+  PDF corpus (two-column ACL papers CC-BY, NIST SP 800-63-3 public domain)
+  with page-anchored gold and cross-page straddles; pypdf raw text as the
+  true naive input; conversions disk-cached. The initial significant
+  pipeline win (p=0.031) was traced to ligature/hyphenation metric
+  artifacts by an evidence audit; containment now folds encodings on both
+  sides (benchmarks/scoring.py), after which the PDF comparison is
+  suggestive (p=0.062, n=18) with neighbor tying supachunk, while the
+  prose supachunk-vs-naive result became significant (+8/-1, p=0.039).
+  The genuine raw-extraction failures are the two cross-page straddles
+  broken by interleaved furniture. 330 Docling-typed furniture items, 100%
+  removed; page-label accuracy 9/10; PDF miss attribution recorded.
+- M6.1 statistical rigor: exact paired McNemar on per-query outcomes for
+  every claimed comparison; fair-assembly baselines (interval-merged
+  neighbor expansion, sentence-deduped windows); whitespace-normalized
+  containment; straddle-aware retrieval-miss attribution; budget-attached
+  results (800/240 tokens); env-gated Starlette holdout set (n=26, run
+  once) validating the dev-chosen admission floor. Headline demotion:
+  supachunk vs naive on the real corpus is comparable (p=0.07), and the
+  flows converge at 84% — the measured differentiators are ~1/3 the tokens
+  of window-based retrieval (a modest ~20% vs neighbor expansion), graceful
+  degradation under tight budgets where windows collapse, and zero
+  supachunk/+expand assembly misses at the 800-token budget.
+
+### Changed
+
+- The default stitch token counter reserves two tokens per passage for
+  inter-passage separators — saturated contexts previously exceeded the
+  budget by a few tokens once passages were joined into one string.
+- Chunk ID schema v2: IDs now include an occurrence ordinal among
+  identical-text chunks within a document, so repeated boilerplate no longer
+  collides (ID-keyed upserts previously dropped locations silently). Schema
+  v1 remains available via `chunk_id(..., schema_version=1)`; golden vectors
+  exist for both versions.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

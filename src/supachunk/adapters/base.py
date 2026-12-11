@@ -10,12 +10,14 @@ a page break carries every page it touches.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from supachunk.chunk import Chunk
 from supachunk.errors import AlignmentError
 from supachunk.ids import chunk_id as _chunk_id
+from supachunk.ids import normalize_for_id
 from supachunk.spans import Span
 
 if TYPE_CHECKING:
@@ -111,10 +113,15 @@ def align(
     """
     chunks: list[Chunk] = []
     cursor = 0
+    occurrences: Counter[str] = Counter()
     for text in chunk_texts:
         span, confidence = align_one(doc.text, text, search_from=cursor, config=config)
         cursor = span.start + 1
-        chunks.append(chunk_from_span(doc, doc_id=doc_id, span=span, confidence=confidence))
+        chunks.append(
+            chunk_from_span(
+                doc, doc_id=doc_id, span=span, confidence=confidence, occurrences=occurrences
+            )
+        )
     return chunks
 
 
@@ -124,11 +131,22 @@ def chunk_from_span(
     doc_id: str,
     span: Span,
     confidence: float = 1.0,
+    occurrences: Counter[str] | None = None,
 ) -> Chunk:
     """Build a full Chunk for a known span: canonical slice, provenance by
     bisect, deterministic ID. Used by :func:`align` and by adapters whose
-    splitters report native offsets."""
+    splitters report native offsets.
+
+    ``occurrences`` tracks identical normalized texts already seen in this
+    document (mutated in place) so repeated chunks get distinct, edit-stable
+    IDs; pass one Counter per document when building several chunks.
+    """
     display_text = span.slice(doc.text)
+    normalized = normalize_for_id(display_text)
+    occurrence = 0
+    if occurrences is not None:
+        occurrence = occurrences[normalized]
+        occurrences[normalized] += 1
     segments = doc.segments.segments_in(span)
     labels: list[str] = []
     for seg in segments:
@@ -136,7 +154,7 @@ def chunk_from_span(
             labels.append(seg.page_label)
     section_path = segments[0].section_path if segments else ()
     return Chunk(
-        chunk_id=_chunk_id(display_text, doc.canonical_hash),
+        chunk_id=_chunk_id(display_text, doc.canonical_hash, occurrence=occurrence),
         doc_id=doc_id,
         canonical_hash=doc.canonical_hash,
         span=span,

@@ -7,15 +7,23 @@ sidebar_position: 4
 # Chunk IDs
 
 supachunk chunk IDs are **deterministic, content-derived and versioned**. The
-schema-v1 recipe:
+schema-v2 recipe:
 
 ```text
-chunk_id = sha256("supachunk-id" \0 "1" \0 canonical_hash \0 normalize(chunk_text))
+chunk_id = sha256("supachunk-id" \0 "2" \0 canonical_hash \0 occurrence \0 normalize(chunk_text))
 ```
 
 where `normalize` collapses whitespace runs to single spaces and strips the
-ends. The full hex digest is used — no truncation. Unknown schema versions
-raise `ValueError` instead of guessing.
+ends, and `occurrence` is the 0-based ordinal of this chunk among chunks with
+*identical normalized text* in the same document. The ordinal keeps repeated
+boilerplate (legal disclaimers, safety warnings) from colliding — without it,
+ID-keyed payload upserts silently collapse duplicates and `stitch()` loses
+locations. Because it counts only identical chunks, it is stable under edits
+anywhere else in the document; the one caveat is that adding or removing an
+*earlier duplicate of the same text* shifts the ordinals of later duplicates
+in that group. The full hex digest is used — no truncation.
+Unknown schema versions raise `ValueError` instead of guessing; schema v1
+(no ordinal) remains available via `schema_version=1`.
 
 ## Why content-derived?
 

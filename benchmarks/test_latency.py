@@ -42,7 +42,7 @@ def test_assembly_overhead_is_negligible(ingested: dict[str, Any]) -> None:
 
 def test_end_to_end_query_latency(ingested: dict[str, Any]) -> None:
     results = {}
-    for name in ("baseline", "supachunk"):
+    for name in ingested["flow_names"]:
         flow = ingested[name]
         times = []
         for query in ingested["queries"]:
@@ -50,11 +50,10 @@ def test_end_to_end_query_latency(ingested: dict[str, Any]) -> None:
             flow.query(ingested["query_vectors"][query.text], ingested["k"], ingested["budget"])
             times.append(time.perf_counter() - started)
         results[name] = mean(times)
-    base_ms = results["baseline"] * 1000
-    supa_ms = results["supachunk"] * 1000
     record(
         "end-to-end query latency (mean)",
-        f"baseline {base_ms:.1f}ms  supachunk {supa_ms:.1f}ms",
+        "  ".join(f"{name} {value * 1000:.1f}ms" for name, value in results.items()),
     )
-    # Stitching adds one cached document fetch; it must not blow up query time.
+    # Stitching adds one cached document fetch; it must not blow up query
+    # time, and should stay comparable to the neighbor flow's extra lookups.
     assert results["supachunk"] < results["baseline"] * 3 + 0.05
