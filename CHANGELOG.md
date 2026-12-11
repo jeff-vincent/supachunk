@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   control, a real-corpus harness (pinned FastAPI docs, 55 verbatim gold
   queries, retrieval-vs-assembly miss attribution) and a Docling PDF-corpus
   harness.
+- M6.2 PDF gate: Docling-parsed adversarial PDF corpus (two-column ACL
+  papers CC-BY, NIST SP 800-63-3 public domain) with page-anchored gold and
+  cross-page straddles; pypdf raw text as the true naive input. First
+  significant real-data result: pipeline containment 56% vs 22% (+6/-0,
+  p=0.031); page-label accuracy 9/10; 330 Docling-typed furniture items,
+  100% removed, zero supachunk furniture leaks; decomposition recorded
+  (parser vs layer effects, individually underpowered at n=18). PDF
+  conversions are disk-cached.
 - M6.1 statistical rigor: exact paired McNemar on per-query outcomes for
   every claimed comparison; fair-assembly baselines (interval-merged
   neighbor expansion, sentence-deduped windows); whitespace-normalized

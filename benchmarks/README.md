@@ -72,6 +72,18 @@ HOLDOUT McNemar: supachunk vs baseline +2/-0 p=0.500; expand vs supachunk
   +1/-0 p=1.000 — underpowered at n=26 by construction; the holdout is a
   no-regression check, not evidence.
 HOLDOUT floor=0.95: 88% vs 92% unfloored (one query) -> no detectable loss
+
+PDF gate (Docling-parsed, page-anchored gold, n=18, 2 cross-page straddles):
+                           baseline  cleaned  neighbor  sent-window  supachunk
+PDF @800                      22%      44%      28%        17%         56%
+PDF @240                      22%      44%      28%         0%         50%
+PDF straddles (n=2)           0/2      1/2      0/2        0/2         1/2
+PDF furniture leaks             0        0        1          6           0
+PDF mean tokens @800          122      105      341        707         281
+PDF McNemar: pipeline (supachunk vs naive) +6/-0 p=0.031 SIGNIFICANT;
+  parser effect +4/-0 p=0.125; layer effect +2/-0 p=0.500 (n=18, underpowered)
+PDF page-label accuracy: 9/10 evidence-carrying passages report the gold page
+PDF furniture: 330 items typed by Docling, 100% removed at ingest
 wrong-doc value confusion (synthetic): naive 38%  sent-window 48%  supachunk 56%  supa-sent 42%  expand 70%
 re-embed after top edit: positional 100%  content-hash-naive 6%  supachunk 3%
 stitch p95 @1k docs: 0.09ms (memory), 0.32ms (SQLite)
@@ -142,14 +154,26 @@ claim revision.
 chunk text gets 6% re-embedding vs supachunk's 3–7%; positional identity
 gets 97–100%.
 
+**The PDF gate produced the first significant real-data win.** On
+adversarial PDFs (two-column ACL papers, a 76-page NIST report; pypdf raw
+text as the naive input because that is what naive pipelines ship), the
+full pipeline — Docling parsing + supachunk — beats the naive pipeline 56%
+vs 22%, **+6/−0, p=0.031**, while sentence-window collapses (17% @800, 0%
+@240) and page labels are right 9/10 times. Decomposition is honest:
+roughly half the gap is the parser (22→44, p=0.125) and half is
+supachunk's layer on top (44→56, p=0.500) — individually underpowered at
+n=18, jointly significant. Growing the PDF gold set is the obvious next
+step for component-level claims.
+
 **Positioning (supported today):** comparable containment to competent
 context-expanding retrieval on prose documentation, with roughly a third
 of the tokens of window-based retrieval and a modest (~20%) reduction
 against neighbor expansion; graceful degradation under tight budgets where
 window-based retrieval collapses; exact spans, source labels, clean text;
-and zero assembly losses for supachunk/+expand at the 800-token budget.
-Claims about pages, PDFs and answer quality wait for M6.2 — which now
-carries the case for a *distinct* advantage.
+zero assembly losses for supachunk/+expand at the 800-token budget — and,
+on furniture-heavy PDF input, a significant pipeline-level containment win
+with page-accurate labels that no baseline flow can produce at all.
+Answer-quality claims wait for the accuracy gate.
 
 ## Findings log
 

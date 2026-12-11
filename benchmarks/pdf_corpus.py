@@ -41,15 +41,47 @@ _LABEL_MAP = {
 
 
 def load_docling_pdf(doc_id: str, path: Path) -> BenchDoc:
+    """Parse a PDF two ways:
+
+    - ``items``: Docling-typed items from the body **and furniture** content
+      layers (furniture is where Docling puts page headers/footers — exactly
+      the typed-furniture contract supachunk's cleaner relies on). Page
+      labels are left unset: these documents' printed numbering (proceedings
+      page ranges, roman front matter) differs from PDF indexes, and claiming
+      otherwise would fake the provenance.
+    - ``raw_pages``: plain pypdf text extraction per page — what a naive
+      pipeline actually ships: running furniture inline, two-column
+      interleaving, hyphenated line breaks.
+
+    Conversions are disk-cached next to the PDF (keyed by mtime) because
+    Docling layout analysis costs seconds per document.
+    """
+    import pickle
+
+    cache = path.with_suffix(".parsed.pkl")
+    if cache.exists() and cache.stat().st_mtime >= path.stat().st_mtime:
+        cached: BenchDoc = pickle.loads(cache.read_bytes())
+        return cached
+
+    doc = _convert_pdf(doc_id, path)
+    cache.write_bytes(pickle.dumps(doc))
+    return doc
+
+
+def _convert_pdf(doc_id: str, path: Path) -> BenchDoc:
     from docling.document_converter import DocumentConverter
+    from docling_core.types.doc.document import ContentLayer
+    from pypdf import PdfReader
 
     result = DocumentConverter().convert(str(path))
     document = result.document
 
     items: list[ParserItem] = []
     section: list[str] = []
-    page_texts: dict[int, list[str]] = {}
-    for element, _level in document.iterate_items():
+    for element, _level in document.iterate_items(
+        included_content_layers={ContentLayer.BODY, ContentLayer.FURNITURE},
+        traverse_pictures=False,
+    ):
         label = str(getattr(element, "label", "text")).split(".")[-1].lower()
         text = getattr(element, "text", "") or ""
         if hasattr(element, "export_to_markdown") and label == "table":
@@ -66,14 +98,12 @@ def load_docling_pdf(doc_id: str, path: Path) -> BenchDoc:
                 text,
                 item_type=item_type,
                 page_index=page_index,
-                page_label=str(page_index + 1) if page_index is not None else None,
                 section_path=tuple(section),
             )
         )
-        if page_index is not None:
-            page_texts.setdefault(page_index, []).append(text)
 
-    raw_pages = ["\n".join(page_texts[p]) for p in sorted(page_texts)]
+    reader = PdfReader(str(path))
+    raw_pages = [page.extract_text() or "" for page in reader.pages]
     return BenchDoc(doc_id=doc_id, product=doc_id, items=items, raw_pages=raw_pages or [""])
 
 
@@ -91,12 +121,14 @@ def load_pdf_corpus() -> tuple[list[BenchDoc], list[BenchQuery]]:
         if not line.strip():
             continue
         raw = json.loads(line)
+        pages = tuple(raw.get("pages", [raw["page"]] if "page" in raw else []))
         queries.append(
             BenchQuery(
                 text=raw["query"],
                 doc_id=raw["doc_id"],
-                category="pdf",
+                category=raw.get("category", "pdf"),
                 required_phrases=tuple(raw["required_phrases"]),
+                expected_pages=pages,
             )
         )
     return docs, queries

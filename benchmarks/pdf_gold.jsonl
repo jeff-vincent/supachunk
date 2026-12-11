@@ -1,0 +1,18 @@
+{"query": "What GLUE score does BERT push the state of the art to?", "doc_id": "bert", "required_phrases": ["pushing the GLUE score to 80.5%"], "page": 0, "category": "pdf"}
+{"query": "How does BERT overcome the unidirectionality constraint of earlier approaches?", "doc_id": "bert", "required_phrases": ["alleviates the previously mentioned unidirectionality constraint"], "page": 0, "category": "pdf"}
+{"query": "What are the layer, hidden size and attention-head settings of BERTBASE?", "doc_id": "bert", "required_phrases": ["(L=12, H=768, A=12"], "page": 2, "category": "pdf"}
+{"query": "Why was BERTBASE given its particular model size?", "doc_id": "bert", "required_phrases": ["chosen to have the same model size as OpenAI GPT for comparison purposes"], "page": 2, "category": "pdf"}
+{"query": "What is BERT's second pre-training task alongside masked language modelling?", "doc_id": "bert", "required_phrases": ["Next Sentence Prediction (NSP)"], "page": 3, "category": "pdf"}
+{"query": "What kind of model is BART and what is it for?", "doc_id": "bart", "required_phrases": ["a denoising autoencoder for pretraining sequence-to-sequence models"], "page": 0, "category": "pdf"}
+{"query": "What are the two steps of BART's training procedure?", "doc_id": "bart", "required_phrases": ["corrupting text with an arbitrary noising function"], "page": 0, "category": "pdf"}
+{"query": "What is the key advantage of BART's setup?", "doc_id": "bart", "required_phrases": ["the noising flexibility; arbitrary transformations can be applied"], "page": 0, "category": "pdf"}
+{"query": "What loss does BART optimize during training?", "doc_id": "bart", "required_phrases": ["the cross-entropy between the decoder's output and the original document"], "page": 1, "category": "pdf"}
+{"query": "What network structures does Sentence-BERT use to derive sentence embeddings?", "doc_id": "sbert", "required_phrases": ["siamese and triplet network structures to derive semantically meaningful sentence embeddings"], "page": 0, "category": "pdf"}
+{"query": "What does SBERT's siamese architecture make possible?", "doc_id": "sbert", "required_phrases": ["fixed-sized vectors for input sentences can be derived"], "page": 0, "category": "pdf"}
+{"query": "Which similarity measures can be used with SBERT embeddings?", "doc_id": "sbert", "required_phrases": ["cosinesimilarity or Manhatten / Euclidean distance"], "page": 0, "category": "pdf"}
+{"query": "How does NIST define a digital identity?", "doc_id": "nist-800-63-3", "required_phrases": ["digital identity is the unique representation of a subject engaged in an online transaction"], "page": 6, "category": "pdf"}
+{"query": "What process does IAL refer to in NIST SP 800-63-3?", "doc_id": "nist-800-63-3", "required_phrases": ["IAL refers to the identity proofing process"], "page": 7, "category": "pdf"}
+{"query": "What process does AAL refer to in NIST SP 800-63-3?", "doc_id": "nist-800-63-3", "required_phrases": ["AAL refers to the authentication process"], "page": 7, "category": "pdf"}
+{"query": "What does FAL describe in a federated environment?", "doc_id": "nist-800-63-3", "required_phrases": ["strength of an assertion in a federated environment"], "page": 7, "category": "pdf"}
+{"query": "What does the GLUE benchmark platform provide, per the BERT references?", "doc_id": "bert", "required_phrases": ["benchmark and analysis platform for natural language understanding"], "page": 10, "pages": [10, 11], "category": "straddle"}
+{"query": "What does FAL selection provide agencies for PIV-enabling federal systems?", "doc_id": "nist-800-63-3", "required_phrases": ["FAL selection provides agencies guidance and"], "page": 16, "pages": [16, 17], "category": "straddle"}

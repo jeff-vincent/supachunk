@@ -72,6 +72,7 @@ class BenchQuery:
     category: str
     required_phrases: tuple[str, ...]  # all must appear in the final context
     confusable_phrases: tuple[str, ...] = ()  # other docs' values for this category
+    expected_pages: tuple[int, ...] = ()  # page-anchored gold (PDF corpus)
 
 
 @dataclass(frozen=True)
