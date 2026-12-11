@@ -19,7 +19,8 @@ supachunk ships in milestones; the versioned scope comes from the
 | **M4** | All six stores — memory, SQLite, MongoDB, pgvector, Qdrant, Chroma — behind one contract test suite; `stitch()` with bridging, snapping, ordering, budgets, labels |
 | **M4.5** | Comparative benchmark suite (`benchmarks/`): naive-vs-supachunk flows on MongoDB Atlas Local with voyage-4-nano — found and fixed the fuzzy-confidence bug, produced the evidence-backed items below |
 | **M5** | Adapter/store breadth completing M3 and M4 — **released as v0.1.0** |
-| **M6** | Benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window baselines, sentence-granularity supachunk flow, multi-seed variance, content-hash stability control, 55-query real-corpus harness with retrieval-vs-assembly miss attribution, Docling PDF harness. Verdict at n=55: supachunk+expand 87% > supachunk 84% > sentence-window/neighbor 80% > naive 71%, at a third of sentence-window's tokens with zero assembly misses. Landed: ID schema v2, admission knobs, `expand_to_budget`, separator-aware budget counting. |
+| **M6** | Benchmark rigor: same-cleaner control, ±1-neighbor and sentence-window stand-in baselines, sentence-granularity supachunk flow, multi-seed variance, content-hash stability control, 55-query real-corpus harness with retrieval-vs-assembly miss attribution, Docling PDF harness. Landed: ID schema v2, admission knobs, `expand_to_budget`, separator-aware budget counting. |
+| **M6.1** | Statistical rigor: paired exact McNemar, fair-assembly baselines, whitespace-normalized containment, straddle-aware miss rule, budget-attached results, Starlette holdout (no-regression check). Verdict: the flows converge at 84% @800 (supachunk vs naive p=0.07, comparable); differentiators are ~⅓ the tokens of window-based retrieval (modest ~20% vs neighbor expansion), graceful tight-budget degradation, zero supachunk/+expand assembly misses, spans/labels/cleanliness. |
 
 ## Next (toward v0.2)
 

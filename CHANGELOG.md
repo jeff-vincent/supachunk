@@ -29,8 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   results (800/240 tokens); env-gated Starlette holdout set (n=26, run
   once) validating the dev-chosen admission floor. Headline demotion:
   supachunk vs naive on the real corpus is comparable (p=0.07), and the
-  flows converge at 84% — the measured differentiators are tokens,
-  tight-budget robustness and zero assembly misses.
+  flows converge at 84% — the measured differentiators are ~1/3 the tokens
+  of window-based retrieval (a modest ~20% vs neighbor expansion), graceful
+  degradation under tight budgets where windows collapse, and zero
+  supachunk/+expand assembly misses at the 800-token budget.
 
 ### Changed
 

@@ -1,7 +1,7 @@
 # Benchmarks: supachunk against serious baselines
 
 Comparative benchmarks designed to let supachunk both shine and lose. The
-same corpora and queries run through five flows; only the
+same corpora and queries run through seven flows; only the
 preprocessing/assembly layer differs:
 
 | Flow | What it is |
@@ -57,7 +57,8 @@ REAL @800 (n=55)              73%       —       84%        84%         84%    
 REAL @240 (n=55)              73%       —       76%        24%         76%        80%         78%
 REAL mean tokens @800         122       —       285        635         229        208         758
 REAL misses @800 (retr/asm)  15/0       —       9/0        6/3         9/0        8/1         7/0
-HOLDOUT @800 (n=26)           85%       —       92%        92%         92%         —          96%
+HOLDOUT @800 (n=26)           85%       —       92%        92%         92%        88%         96%
+HOLDOUT @240 (n=26)           85%       —       77%        54%         85%        73%         85%
 
 paired McNemar @800 (real, n=55):
   supachunk vs baseline        +7/-1  p=0.070  comparable (not significant)
@@ -65,7 +66,10 @@ paired McNemar @800 (real, n=55):
   supachunk vs sentence-window +5/-5  p=1.000  comparable
   supachunk+expand vs supachunk +2/-0 p=0.500  comparable
   synthetic supachunk vs cleaned-baseline +20/-0  p<0.0001  significant
-HOLDOUT floor=0.95 validation: 88% vs 92% unfloored (within tolerance)
+HOLDOUT McNemar: supachunk vs baseline +2/-0 p=0.500; expand vs supachunk
+  +1/-0 p=1.000 — underpowered at n=26 by construction; the holdout is a
+  no-regression check, not evidence.
+HOLDOUT floor=0.95: 88% vs 92% unfloored (one query) -> no detectable loss
 wrong-doc value confusion (synthetic): naive 38%  sent-window 48%  supachunk 56%  supa-sent 42%  expand 70%
 re-embed after top edit: positional 100%  content-hash-naive 6%  supachunk 3%
 stitch p95 @1k docs: 0.09ms (memory), 0.32ms (SQLite)
@@ -96,27 +100,40 @@ neighbor expansion and sentence-window dedupe tie supachunk at 84% @800;
 supachunk vs naive is +11 points at p=0.07 — *suggestive, not significant*
 at n=55. The honest claim is **comparable containment**, full stop.
 
-**The differentiators are everything around containment.** At a 240-token
-budget: supachunk-sent 80%, supachunk 76% vs sentence-window's 24% —
-windows are token-hungry and collapse when budgets tighten. Tokens @800:
-229 vs 635 for the same containment. Assembly misses: 0 (straddle-aware)
-vs sentence-window's 3. Plus exact spans, source labels, cleaning, and the
-synthetic isolation result (+20/-0, p<0.0001) showing the stitching
-machinery does exactly what it claims on its failure modes.
+**The token story is real but narrowest where it matters.** Against
+window-based retrieval: 229 vs 635 tokens (~1/3) at equal containment, and
+sentence-window degrades sharply under tight budgets (24% dev / 54%
+holdout at 240 tokens). Against neighbor expansion — the realistic
+small-to-big stand-in — the saving is modest (~20%: 229 vs 285) and the
+tight-budget dev result is a tie (76/76; holdout reads 85 vs 77, two
+queries, underpowered). supachunk-sent's dev advantage at 240 tokens (80%)
+did **not** replicate on the holdout (73%), so no claim rests on it.
+
+**Assembly losses, per flow, at the 800-token budget (straddle-aware):**
+supachunk 0, supachunk+expand 0, supachunk-sent 1, sentence-window 3,
+neighbor 0, baseline 0. "Zero assembly losses" is a supachunk/+expand
+property at this budget, not a family property.
 
 **expand_to_budget is directionally consistent, still unproven.** +2/-0 on
 dev, +1/-0 on holdout, best flow in both — but not significant anywhere
 yet. It ships default-off.
+
+**The holdout is a no-regression check, not evidence.** n=26 means ~4
+points per query and naive scores 85%, leaving little headroom; a corpus
+where the baseline struggles (the PDF gate) would be more informative.
 
 **ID stability is content addressing, not magic.** A naive pipeline hashing
 chunk text gets 6% re-embedding vs supachunk's 3–7%; positional identity
 gets 97–100%.
 
 **Positioning (supported today):** comparable containment to competent
-context-expanding retrieval at roughly a third of the tokens, robust under
-tight budgets, with exact spans, source labels, clean text and zero
-assembly losses at the 800-token budget — on prose documentation. Claims
-about pages, PDFs and answer quality wait for M6.2.
+context-expanding retrieval on prose documentation, with roughly a third
+of the tokens of window-based retrieval and a modest (~20%) reduction
+against neighbor expansion; graceful degradation under tight budgets where
+window-based retrieval collapses; exact spans, source labels, clean text;
+and zero assembly losses for supachunk/+expand at the 800-token budget.
+Claims about pages, PDFs and answer quality wait for M6.2 — which now
+carries the case for a *distinct* advantage.
 
 ## Findings log
 

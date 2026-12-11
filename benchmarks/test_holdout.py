@@ -21,6 +21,7 @@ from flows import (
     SentenceWindowFlow,
     SupachunkExpandFlow,
     SupachunkFlow,
+    SupachunkSentenceFlow,
     contains_answer,
     ensure_vector_index,
     vector_search,
@@ -58,21 +59,23 @@ def holdout(db: Any, embedder: Any) -> dict[str, Any]:
     baseline = BaselineFlow(db, suffix="_holdout")
     sentence_window = SentenceWindowFlow(db, suffix="_holdout")
     supa = SupachunkFlow(db, suffix="_holdout")
+    supa_sent = SupachunkSentenceFlow(db, suffix="_holdout")
     neighbor = NeighborExpansionFlow(db, suffix="_holdout")
     supa_expand = SupachunkExpandFlow(db, suffix="_holdout")
     baseline.ingest(docs, encode_docs)
     sentence_window.ingest(docs, encode_docs)
     supa.ingest(docs, encode_docs)
+    supa_sent.ingest(docs, encode_docs)
     neighbor.coll = baseline.coll
     supa_expand.coll = supa.coll
     supa_expand.store = supa.store
     dimensions = len(encode_docs(["probe"])[0])
-    for flow in (baseline, sentence_window, supa):
+    for flow in (baseline, sentence_window, supa, supa_sent):
         ensure_vector_index(flow.coll, dimensions)
 
     vectors = encode_query([q.text for q in queries])
     query_vectors = {q.text: v for q, v in zip(queries, vectors, strict=True)}
-    flows = {f.name: f for f in (baseline, neighbor, sentence_window, supa, supa_expand)}
+    flows = {f.name: f for f in (baseline, neighbor, sentence_window, supa, supa_sent, supa_expand)}
     hits = {
         name: {q.text: vector_search(flow.coll, query_vectors[q.text], TOP_K) for q in queries}
         for name, flow in flows.items()
@@ -81,28 +84,34 @@ def holdout(db: Any, embedder: Any) -> dict[str, Any]:
 
 
 def test_holdout_final_numbers(holdout: dict[str, Any]) -> None:
+    """A no-regression check, not evidence: at n=26 each query is ~4 points
+    and McNemar is underpowered, so only directional consistency and the
+    absence of collapses are informative here."""
     queries = holdout["queries"]
     n = len(queries)
-    outcomes = {
-        name: [
-            contains_answer(flow.assemble(holdout["hits"][name][q.text], BUDGET_TOKENS), q)
-            for q in queries
-        ]
-        for name, flow in holdout["flows"].items()
-    }
-    record(
-        f"HOLDOUT containment @800 (Starlette, n={n})",
-        "  ".join(f"{name} {sum(v) / n:.0%}" for name, v in outcomes.items()),
-    )
+    for budget in (BUDGET_TOKENS, 240):
+        outcomes_at = {
+            name: [
+                contains_answer(flow.assemble(holdout["hits"][name][q.text], budget), q)
+                for q in queries
+            ]
+            for name, flow in holdout["flows"].items()
+        }
+        record(
+            f"HOLDOUT containment @{budget} (Starlette, n={n})",
+            "  ".join(f"{name} {sum(v) / n:.0%}" for name, v in outcomes_at.items()),
+        )
+        if budget == BUDGET_TOKENS:
+            outcomes = outcomes_at
     for a, b in (("supachunk", "baseline"), ("supachunk+expand", "supachunk")):
         wins, losses, p = paired_comparison(outcomes[a], outcomes[b])
         record(
             f"HOLDOUT paired McNemar {a} vs {b}",
-            f"+{wins}/-{losses} discordant, p={p:.3f} -> {verdict(p)}",
+            f"+{wins}/-{losses} discordant, p={p:.3f} -> {verdict(p)} (underpowered at n={n})",
         )
 
-    # Dev-chosen floor validated on unseen data: containment must not
-    # collapse (within two queries of the unfloored run).
+    # Dev-chosen floor checked on unseen data: no detectable loss means
+    # containment stays within two queries of the unfloored run.
     supa = holdout["flows"]["supachunk"]
     policy = Policy(
         gap=supa.gap,
@@ -117,6 +126,9 @@ def test_holdout_final_numbers(holdout: dict[str, Any]) -> None:
         floored.append(contains_answer("\n\n".join(p.render() for p in passages), q))
     record(
         f"HOLDOUT floor={DEV_CHOSEN_FLOOR} containment",
-        f"{sum(floored) / n:.0%} (unfloored {sum(outcomes['supachunk']) / n:.0%})",
+        f"{sum(floored) / n:.0%} (unfloored {sum(outcomes['supachunk']) / n:.0%}) "
+        f"-> no detectable loss"
+        if sum(floored) >= sum(outcomes["supachunk"]) - 2
+        else f"{sum(floored) / n:.0%} (unfloored {sum(outcomes['supachunk']) / n:.0%}) -> LOSS",
     )
     assert sum(floored) >= sum(outcomes["supachunk"]) - 2, "dev-chosen floor collapsed on holdout"
