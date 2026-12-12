@@ -195,6 +195,10 @@ def test_furniture_never_reaches_the_embedder(ingested: dict[str, Any]) -> None:
 
 
 def test_hyphenation_artifacts_never_reach_the_embedder(ingested: dict[str, Any]) -> None:
+    # The joined phrase can only exist if the line-break hyphen in
+    # "per-\nformance operation" was resolved; the attestation word
+    # ("performance reviews") planted elsewhere in each doc feeds the
+    # conservative cleaner's document vocabulary.
     intact = {}
     for name, field in (
         ("baseline", "text"),
@@ -203,9 +207,9 @@ def test_hyphenation_artifacts_never_reach_the_embedder(ingested: dict[str, Any]
     ):
         flow = ingested[name]
         texts = [chunk[field] for chunk in flow.coll.find({}, {"embedding": 0})]
-        intact[name] = sum("performance" in t for t in texts)
+        intact[name] = sum("performance operation" in t for t in texts)
     record(
-        "intact 'performance' in stored chunks",
+        "intact 'performance operation' in stored chunks",
         "  ".join(f"{name} {count}" for name, count in intact.items()),
     )
     assert intact["supachunk"] > 0 and intact["cleaned-baseline"] > 0

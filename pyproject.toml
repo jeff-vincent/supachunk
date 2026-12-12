@@ -79,6 +79,9 @@ markers = [
 target-version = "py310"
 line-length = 100
 src = ["src", "tests"]
+# h2h_files/ is the extracted H2H prep bundle (reference artifacts, not repo code);
+# curated versions move into benchmarks/h2h/ at task T0.
+extend-exclude = ["h2h_files"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

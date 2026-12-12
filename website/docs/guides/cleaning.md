@@ -12,7 +12,7 @@ already clean, and spans never need remapping.
 
 ## The default cleaner
 
-Conservative and deterministic. Always on, always safe. Rules apply in a fixed
+Conservative and deterministic. On by default. Rules apply in a fixed
 order — control/zero-width removal, `(cid:NNN)` removal (to fixpoint),
 de-hyphenation, whitespace collapsing, Unicode NFC last — chosen so no rule can
 re-create input for an earlier one (see
@@ -24,8 +24,25 @@ re-create input for an earlier one (see
 | Control & zero-width removal | strips `\u200b`, control chars |
 | Whitespace collapsing | predictable spacing |
 | `(cid:NNN)` & glyph artifacts | removes PDF extraction garbage |
-| De-hyphenation | `dis-\ncounts` → `discounts` |
+| De-hyphenation (conservative) | `transfor-\nmation` → `transformation` when attested; `forward-\nlooking` → `forward-looking` otherwise |
 | Furniture removal | drops items *the parser typed* as page header/footer/number |
+
+### Conservative de-hyphenation
+
+Not every end-of-line hyphen is a soft line break: in an audit of 84 SEC-filing
+PDFs, **~75% of end-of-line hyphens were genuine** (`forward-looking`,
+`year-on-year`), and unconditionally joining them corrupts the text. The default
+`dehyphenate="conservative"` mode joins a line-break hyphen only when the joined
+word is attested elsewhere in the document (or in
+`CleaningProfile.dehyphenation_wordlist`) *and* the hyphenated form is not
+attested inside a line. Everything else — ambiguous, unknown, numeric ranges like
+`2021-\n2022` — keeps the hyphen and removes only the line break. A hyphen at an
+*item* boundary (a word broken across a page break) is never joined, because
+spans never cross items; the report counts these under
+`dehyphenation.item_boundary_kept`.
+
+`dehyphenate="aggressive"` restores the old join-everything behavior, and
+`"off"` disables the rule. The boolean `dehyphenate_line_breaks` is deprecated.
 
 Two guarantees, enforced by tests:
 
@@ -83,7 +100,7 @@ Every build counts removals per rule:
 
 ```python
 doc.cleaning_report.removals_by_rule
-# {"furniture.page_header": 24, "dehyphenation": 310, ...}
+# {"furniture.page_header": 24, "dehyphenation.joined": 290, "dehyphenation.kept": 20, ...}
 ```
 
 Monitor this across your corpus: a rule whose counts jump after a parser upgrade is how

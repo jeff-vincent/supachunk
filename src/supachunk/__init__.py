@@ -18,7 +18,13 @@ from supachunk.canonical import (
     build_canonical,
 )
 from supachunk.chunk import Chunk
-from supachunk.cleaning import CleaningProfile, CleaningReport, default_cleaner
+from supachunk.cleaning import (
+    CleaningProfile,
+    CleaningReport,
+    HyphenationVocabulary,
+    build_hyphenation_vocabulary,
+    default_cleaner,
+)
 from supachunk.errors import (
     AlignmentError,
     CanonicalHashMismatchError,
@@ -52,6 +58,8 @@ __all__ = [
     "BoundaryIndex",
     "CleaningProfile",
     "CleaningReport",
+    "HyphenationVocabulary",
+    "build_hyphenation_vocabulary",
     "default_cleaner",
     # Chunks and alignment
     "Chunk",

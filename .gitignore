@@ -33,3 +33,7 @@ npm-debug.log*
 
 # Benchmark data (downloaded, pinned by benchmarks/download_real_corpus.py)
 benchmarks/data/
+
+# H2H prep bundle staging (curated copies live in benchmarks/h2h/)
+h2h_files/
+files.zip

@@ -14,7 +14,14 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 
-from supachunk.cleaning import Cleaner, CleaningProfile, CleaningReport, default_cleaner
+from supachunk.cleaning import (
+    Cleaner,
+    CleaningProfile,
+    CleaningReport,
+    _dehyphenation_mode,
+    build_hyphenation_vocabulary,
+    default_cleaner,
+)
 from supachunk.ids import canonical_hash as _canonical_hash
 from supachunk.ids import normalize_for_id
 from supachunk.spans import Span
@@ -172,12 +179,26 @@ def build_canonical(
     then ignored); ``profile`` configures the built-in one. Cleaning runs before
     concatenation so spans never need remapping. Also computes
     ``canonical_hash`` and the boundary index.
+
+    When the built-in cleaner runs in conservative dehyphenation mode, the
+    document's own vocabulary (built across all items before cleaning) decides
+    which line-break hyphens join. Hyphens at an *item* boundary (an item
+    ending with ``-`` followed by the next item, e.g. a page break mid-word)
+    are never joined — spans never cross items — and are counted under
+    ``dehyphenation.item_boundary_kept``.
     """
     from supachunk.boundaries import build_boundary_index
 
     item_list = list(items)
     report = CleaningReport()
-    active_cleaner = cleaner if cleaner is not None else default_cleaner(profile)
+    if cleaner is not None:
+        active_cleaner = cleaner
+    else:
+        active_profile = profile if profile is not None else CleaningProfile()
+        vocabulary = None
+        if _dehyphenation_mode(active_profile, warn=False) == "conservative":
+            vocabulary = build_hyphenation_vocabulary(item.text for item in item_list)
+        active_cleaner = default_cleaner(profile, vocabulary=vocabulary)
 
     repeated: set[str] = set()
     if cleaner is None and profile is not None and profile.detect_repeated_headers_footers:
@@ -194,6 +215,8 @@ def build_canonical(
         if not cleaned:
             continue
         if parts:
+            if parts[-1].endswith("-") and cleaned[:1].isalpha():
+                report.record("dehyphenation.item_boundary_kept")
             offset += len(separator)
         span = Span(offset, offset + len(cleaned))
         segments.append(

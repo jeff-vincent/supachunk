@@ -6,6 +6,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Conservative dehyphenation is the new default** (H2H addendum A1).
+  `CleaningProfile.dehyphenate: Literal["off", "conservative", "aggressive"]`
+  replaces the `dehyphenate_line_breaks` boolean (deprecated: `True` maps to
+  `"aggressive"`, `False` to `"off"`). An audit of 84 FinanceBench PDFs found
+  ~75% of end-of-line hyphens are genuine (forward-looking, year-on-year), so
+  the old unconditional join corrupted text. Conservative mode joins only when
+  the joined word is attested in the document vocabulary (built by
+  `build_canonical`) or `CleaningProfile.dehyphenation_wordlist`, and the
+  hyphenated form is not attested inline elsewhere; ambiguous, unknown and
+  numeric cases keep the hyphen and drop only the line break. Hyphens at item
+  boundaries are never joined. New report counters: `dehyphenation.joined`,
+  `dehyphenation.kept`, `dehyphenation.item_boundary_kept` (previously a
+  single `dehyphenation` count). New public API: `HyphenationVocabulary`,
+  `build_hyphenation_vocabulary`, and the `vocabulary` keyword on
+  `default_cleaner`. Canonical hashes of documents containing line-break
+  hyphens change under the new default.
+
 ### Added
 
 - `Policy.relative_score_floor` and `Policy.max_passages_per_doc` — passage

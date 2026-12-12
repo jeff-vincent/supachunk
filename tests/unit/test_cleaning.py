@@ -6,12 +6,17 @@ parser typed as body text.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from supachunk import (
     CleaningProfile,
     CleaningReport,
+    HyphenationVocabulary,
     ItemType,
     ParserItem,
     build_canonical,
@@ -55,10 +60,105 @@ def test_removes_parser_typed_furniture() -> None:
     }
 
 
-def test_dehyphenates_line_broken_words() -> None:
-    assert clean_text("volume dis-\ncounts apply") == "volume discounts apply"
+def test_conservative_dehyphenation_keeps_unattested_hyphens() -> None:
+    # No vocabulary: conservative mode never joins, only removes the break.
+    assert clean_text("forward-\nlooking statements") == "forward-looking statements"
+    assert clean_text("volume dis-\ncounts apply") == "volume dis-counts apply"
+    # Non-alphabetic contexts keep the hyphen too (aggressive would join them).
+    assert clean_text("fiscal 2021-\n2022 period") == "fiscal 2021-2022 period"
     # Ordinary hyphens are preserved.
     assert clean_text("a well-known fact") == "a well-known fact"
+
+
+def test_conservative_dehyphenation_joins_on_document_attestation() -> None:
+    doc = build_canonical(
+        [
+            ParserItem("A transformation of the business."),
+            ParserItem("The transfor-\nmation was complete."),
+        ]
+    )
+    assert "The transformation was complete." in doc.text
+    assert doc.cleaning_report.removals_by_rule["dehyphenation.joined"] == 1
+
+
+def test_conservative_dehyphenation_keeps_inline_attested_hyphenated_form() -> None:
+    doc = build_canonical(
+        [
+            ParserItem("They were co-defendants in the case."),
+            ParserItem("The co-\ndefendants appealed."),
+        ]
+    )
+    assert "The co-defendants appealed." in doc.text
+    assert doc.cleaning_report.removals_by_rule["dehyphenation.kept"] == 1
+
+
+def test_conservative_dehyphenation_wordlist() -> None:
+    profile = CleaningProfile(dehyphenation_wordlist=frozenset({"Discounts"}))
+    report = CleaningReport()
+    assert (
+        default_cleaner(profile)(ParserItem("volume dis-\ncounts apply"), report)
+        == "volume discounts apply"
+    )
+    assert report.removals_by_rule["dehyphenation.joined"] == 1
+
+
+def test_conservative_dehyphenation_against_labeled_sample() -> None:
+    """H2H addendum A1 acceptance: the FinanceBench-labeled 204-item sample.
+
+    ``conservative`` must keep every hard, ambiguous and unknown item and join
+    the soft items, given each item's attestation counts as the vocabulary.
+    """
+    path = Path(__file__).parent.parent / "fixtures" / "hyphen_labeled_sample.json"
+    items = json.loads(path.read_text())
+    assert len(items) == 204
+    for entry in items:
+        prefix, suffix = entry["prefix"], entry["suffix"]
+        vocab = HyphenationVocabulary(
+            joined_words=frozenset(
+                {entry["joined"].lower()} if entry["joined_elsewhere"] else set()
+            ),
+            inline_hyphenated=frozenset(
+                {f"{prefix.lower()}-{suffix.lower()}"} if entry["hyphenated_elsewhere"] else set()
+            ),
+        )
+        cleaned = default_cleaner(vocabulary=vocab)(
+            ParserItem(f"{prefix}-\n{suffix}"), CleaningReport()
+        )
+        expected = prefix + suffix if entry["label"] == "soft" else f"{prefix}-{suffix}"
+        assert cleaned == expected, (entry["label"], prefix, suffix)
+
+
+def test_item_boundary_hyphen_is_never_joined() -> None:
+    doc = build_canonical(
+        [
+            ParserItem("subject to anti-money laundering regu-"),
+            ParserItem("lations in several states."),
+        ]
+    )
+    assert "regu-" in doc.text and "regulations" not in doc.text
+    assert doc.cleaning_report.removals_by_rule["dehyphenation.item_boundary_kept"] == 1
+
+
+def test_aggressive_dehyphenation_joins_everything() -> None:
+    profile = CleaningProfile(dehyphenate="aggressive")
+    report = CleaningReport()
+    cleaned = default_cleaner(profile)(ParserItem("volume dis-\ncounts apply"), report)
+    assert cleaned == "volume discounts apply"
+    assert report.removals_by_rule["dehyphenation.joined"] == 1
+
+
+def test_dehyphenate_line_breaks_bool_is_deprecated() -> None:
+    with pytest.warns(DeprecationWarning):
+        cleaner = default_cleaner(CleaningProfile(dehyphenate_line_breaks=True))
+    assert cleaner(ParserItem("dis-\ncounts"), CleaningReport()) == "discounts"
+    with pytest.warns(DeprecationWarning):
+        cleaner = default_cleaner(CleaningProfile(dehyphenate_line_breaks=False))
+    assert cleaner(ParserItem("dis-\ncounts"), CleaningReport()) == "dis- counts"
+
+
+def test_invalid_dehyphenate_mode_rejected() -> None:
+    with pytest.raises(ValueError, match="dehyphenate"):
+        CleaningProfile(dehyphenate="sometimes")  # type: ignore[arg-type]
 
 
 def test_removes_cid_artifacts_and_zero_width_chars() -> None:
@@ -115,7 +215,8 @@ def test_cleaning_report_counts_removals_per_rule(parser_items) -> None:
     report = build_canonical(parser_items).cleaning_report.removals_by_rule
     assert report["furniture.page_header"] == 1
     assert report["furniture.page_number"] == 1
-    assert report["dehyphenation"] == 1
+    # "dis-\ncounts" joins because "Discounts" is attested elsewhere in the doc.
+    assert report["dehyphenation.joined"] == 1
 
 
 def test_empty_after_cleaning_drops_item() -> None:

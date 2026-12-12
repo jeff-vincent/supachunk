@@ -129,7 +129,8 @@ def build_corpus(num_docs: int = 10, seed: int = 7) -> tuple[list[BenchDoc], lis
         spec = (
             f"The {product} was benchmarked during site acceptance alongside the legacy units "
             f"it replaces, and after the commissioning engineers completed calibration the "
-            f"acceptance log recorded a sustained delivery of {val['flow']}."
+            f"acceptance log recorded a sustained delivery of {val['flow']}. Quarterly "
+            f"performance reviews confirm the acceptance figures in continuous service."
         )
         maint_a = (
             f"Seal replacement on the {product} starts by isolating the {product} supply "
