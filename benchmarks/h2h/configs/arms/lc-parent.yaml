@@ -1,0 +1,15 @@
+# LangChain ParentDocumentRetriever (langchain_classic; legacy in 1.x).
+# Finding (T6 audit): at vendor defaults (parent 2000 tokens) parents exceed
+# the 800 budget and whole-packing produces empty contexts (22% containment,
+# children retrieving correctly). truncate/1024 are the grid's remedies.
+defaults:
+  child_tokens: 256
+  parent_tokens: 2000
+  k: 5
+  packer: whole
+  header: none
+grid:
+  child_tokens: [128, 256, 400]
+  parent_tokens: [1024, 2000, null]   # null = whole document
+  k: [3, 5, 8]
+  packer: [whole, truncate]

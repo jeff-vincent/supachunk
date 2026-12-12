@@ -1,0 +1,15 @@
+# Docling parse + HybridChunker (max_tokens carried by the tokenizer object;
+# pinned to OpenAITokenizer cl100k_base so chunk size shares budget units).
+defaults:
+  max_tokens: 256
+  merge_peers: true
+  embedded_text: contextualized
+  k: 5
+  packer: whole
+  header: none
+grid:
+  max_tokens: [128, 256, 512]
+  merge_peers: [true, false]
+  embedded_text: [raw, contextualized]
+  k: [3, 5, 8, 12]
+  packer: [whole, truncate]

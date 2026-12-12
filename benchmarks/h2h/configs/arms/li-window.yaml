@@ -1,0 +1,10 @@
+# LlamaIndex SentenceWindowNodeParser + MetadataReplacementPostProcessor.
+defaults:
+  window_size: 3
+  k: 5
+  packer: whole
+  header: none
+grid:
+  window_size: [1, 2, 3, 5]
+  k: [3, 5, 8, 12]
+  packer: [whole, truncate]

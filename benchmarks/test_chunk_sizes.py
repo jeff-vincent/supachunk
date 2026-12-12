@@ -14,8 +14,7 @@ from typing import Any
 import pytest
 from corpus import BenchQuery
 from flows import BaselineFlow, SupachunkFlow, contains_answer, ensure_vector_index, vector_search
-
-from conftest import BUDGET_TOKENS, TOP_K, _encoder, record
+from recording import BUDGET_TOKENS, TOP_K, _encoder, record
 
 pytestmark = pytest.mark.benchmark
 

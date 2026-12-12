@@ -29,43 +29,68 @@ AES-encrypted (empty password) and pypdf needs it to decrypt them.
 ## naive — LangChain `RecursiveCharacterTextSplitter`
 
 - Package: `langchain-text-splitters==1.2.0`; import `langchain_text_splitters`.
-- To document at T5: splitter params, length function, and the packer used.
+- Used via `RecursiveCharacterTextSplitter.from_tiktoken_encoder(encoding_name="cl100k_base", ...)`
+  so chunk sizes share the budget's token units. Packing: shared `BudgetPacker`
+  (the vendor splitter has no budget mechanism).
 
 ## li-window — LlamaIndex `SentenceWindowNodeParser`
 
 - Package: `llama-index-core==0.14.26`.
+- Docs: https://docs.llamaindex.ai/en/stable/examples/node_postprocessor/MetadataReplacementDemo/
 - Imports: `llama_index.core.node_parser.SentenceWindowNodeParser`,
   `llama_index.core.postprocessor.MetadataReplacementPostProcessor`,
-  `llama_index.core.vector_stores.SimpleVectorStore`.
-- Verified signature: `SentenceWindowNodeParser.from_defaults(window_size=3,
-  window_metadata_key="window", original_text_metadata_key="original_text", ...)`.
-- To document at T6: embedding-class wrapper, retriever wiring, packer.
+  default in-memory `SimpleVectorStore` via `VectorStoreIndex`.
+- As documented: `from_defaults(window_size=..., window_metadata_key="window",
+  original_text_metadata_key="original_text")`; retrieval over single-sentence
+  embeddings; `MetadataReplacementPostProcessor(target_metadata_key="window")`
+  replaces each retrieved sentence with its window (toy test asserts this).
+- Deviations: the shared `CachedEmbedder` is wrapped as a `BaseEmbedding`
+  (parity item 1); a `h2h_doc_id` metadata key is added and excluded from
+  embedding and LLM text; budget packing is the shared `BudgetPacker`.
 
 ## li-automerge — LlamaIndex `HierarchicalNodeParser` + `AutoMergingRetriever`
 
 - Package: `llama-index-core==0.14.26`.
-- Imports: `llama_index.core.node_parser.HierarchicalNodeParser`,
-  `llama_index.core.node_parser.get_leaf_nodes`,
-  `llama_index.core.retrievers.AutoMergingRetriever`.
-- Verified: `AutoMergingRetriever(vector_retriever, storage_context,
-  simple_ratio_thresh=0.5, ...)` needs a `VectorIndexRetriever` over leaf nodes
-  and a `StorageContext` whose docstore holds the whole node hierarchy.
+- Docs: https://docs.llamaindex.ai/en/stable/examples/retrievers/auto_merging_retriever/
+- As documented: hierarchy in `StorageContext.from_defaults().docstore`,
+  vector index over `get_leaf_nodes(nodes)`, `AutoMergingRetriever(vector
+  _retriever, storage_context, simple_ratio_thresh=...)` (toy test asserts a
+  merged parent is returned when sibling leaves hit).
+- Deviations: as li-window (shared embedder, doc-id metadata, shared packer).
+  The leaf retriever is also queried directly for the M4/M5 retrieval record
+  (one extra exact in-memory search; does not affect what the arm assembles).
 
 ## lc-parent — LangChain `ParentDocumentRetriever` (legacy in 1.x)
 
 - Package: `langchain-classic==1.1.0` (moved out of `langchain` in 1.0).
-- Import: `langchain_classic.retrievers.ParentDocumentRetriever`; takes
-  `vectorstore`, `docstore`, `child_splitter`, `parent_splitter`,
-  `search_kwargs`. Vector store: `langchain_core.vectorstores.InMemoryVectorStore`.
-- Reported as the pattern's reference implementation, labelled legacy.
+- Docs: https://python.langchain.com/docs/how_to/parent_document_retriever/
+- As documented: `ParentDocumentRetriever(vectorstore=InMemoryVectorStore,
+  docstore=InMemoryStore(), child_splitter=..., parent_splitter=...,
+  search_kwargs={"k": ...})`; `parent_tokens: null` means whole-document
+  parents (no parent splitter). Toy test asserts the parent, not the child,
+  is returned.
+- Deviations: shared embedder as `Embeddings`; splitters are the shared
+  tiktoken-measured recursive splitter; the vendor retriever returns parents
+  without scores, so the child-hit scores from
+  `vectorstore.similarity_search_with_score` form the retrieval record;
+  shared packer. Reported as the pattern's reference implementation,
+  labelled legacy.
 
 ## docling-hybrid — Docling parse + `HybridChunker`
 
 - Packages: `docling==2.158.0`, `docling-core==2.110.0`.
+- Docs: https://docling-project.github.io/docling/concepts/chunking/
 - Import: `docling_core.transforms.chunker.hybrid_chunker.HybridChunker`
   (fields: `tokenizer`, `merge_peers`, `repeat_table_header`,
   `omit_header_on_overflow`, `always_emit_headings`; methods `chunk`,
   `contextualize`, `serialize`). `max_tokens` is carried by the tokenizer
-  object, not a top-level field.
-- Docling provenance pages are **one-indexed**; the adapter converts to the
-  harness's zero-indexed pages.
+  object, not a top-level field — pinned to
+  `OpenAITokenizer(cl100k_base, max_tokens=...)` so chunk size shares the
+  budget's units (toy test asserts max_tokens is respected).
+- Pages come from chunk provenance (`chunk.meta.doc_items[].prov[].page_no`),
+  **one-indexed**; the adapter converts to the harness's zero-indexed pages
+  (toy test asserts both pages of a two-page document appear zero-indexed).
+- Deviations: embedding text is a grid parameter (`raw` chunk text or
+  `contextualize(chunk)` per the vendor's RAG guidance); returned text is
+  always the contextualized form; conversions are disk-cached as
+  `<file>.dldoc.json`; shared embedder, exact index and packer.

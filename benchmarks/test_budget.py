@@ -17,8 +17,8 @@ from typing import Any
 import pytest
 from corpus import BenchQuery
 from flows import approx_tokens, contains_answer
+from recording import record
 
-from conftest import record
 from supachunk import Chunk, Policy, stitch
 
 pytestmark = pytest.mark.benchmark

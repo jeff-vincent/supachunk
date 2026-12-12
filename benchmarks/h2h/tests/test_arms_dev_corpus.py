@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from h2h.arms import ARMS, make_arm
+from h2h.arms import TEXT_ARMS, make_arm
 from h2h.corpora import PreparedCorpusData, PreparedDoc, bench_module
 from h2h.embed import CachedEmbedder, sentence_transformer_encode
 from h2h.gold import Evidence, GoldItem
@@ -55,6 +55,7 @@ def dev_corpus() -> tuple[PreparedCorpusData, list[GoldItem]]:
             raw_text="\n".join(d.raw_pages),
             items=tuple(d.items),
             raw_pages=tuple(d.raw_pages),
+            source_path=REAL_DATA / f"{d.doc_id}.md",  # lets docling-hybrid parse it
         )
         for d in bench_docs
     )
@@ -86,7 +87,8 @@ def test_dev_fastapi_acceptance(
     corpus, items = dev_corpus
     containment: dict[str, dict[int, float]] = {}
     tokens: dict[str, float] = {}
-    for arm_id in ARMS:
+    arm_ids = [*TEXT_ARMS, "docling-hybrid"]  # every arm runs end to end (T6)
+    for arm_id in arm_ids:
         arm = make_arm(arm_id)
         stats = arm.build(corpus, embedder, dict(ACCEPTANCE_PARAMS))
         assert stats.embedded_units > 0

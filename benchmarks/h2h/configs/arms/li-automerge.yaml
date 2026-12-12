@@ -1,0 +1,13 @@
+# LlamaIndex HierarchicalNodeParser + AutoMergingRetriever.
+defaults:
+  chunk_sizes: [2048, 512, 128]
+  chunk_overlap: 20   # vendor default
+  simple_ratio_thresh: 0.5
+  k: 6
+  packer: whole
+  header: none
+grid:
+  chunk_sizes: [[2048, 512, 128], [1024, 256, 64]]
+  simple_ratio_thresh: [0.3, 0.5, 0.7]
+  k: [6, 12]
+  packer: [whole, truncate]

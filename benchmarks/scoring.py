@@ -31,6 +31,11 @@ _LIGATURES = {
 }
 
 _HYPHEN_WRAP = re.compile(r"-\s+")
+# Markdown inline markup: formatting, not content. Docling re-serializes
+# markdown without backticks/emphasis, so containment must not hinge on them
+# (same fairness class as pypdf's ligatures). Underscores stay: they are
+# content in identifiers (snake_case).
+_INLINE_MARKUP = re.compile(r"[`*]")
 
 #: Flows whose retrieved units carry canonical-text spans.
 SPAN_FLOWS = {"supachunk", "supachunk-sent", "supachunk+expand"}
@@ -38,11 +43,12 @@ SPAN_FLOWS = {"supachunk", "supachunk-sent", "supachunk+expand"}
 
 def fold(text: str) -> str:
     """Parser-neutral normalization: ligatures, NFKC, line-break
-    de-hyphenation, whitespace collapse."""
+    de-hyphenation, markdown inline-markup removal, whitespace collapse."""
     for src, dst in _LIGATURES.items():
         text = text.replace(src, dst)
     text = unicodedata.normalize("NFKC", text)
     text = _HYPHEN_WRAP.sub("", text)
+    text = _INLINE_MARKUP.sub("", text)
     return " ".join(text.split())
 
 

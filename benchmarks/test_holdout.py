@@ -26,9 +26,9 @@ from flows import (
     ensure_vector_index,
     vector_search,
 )
+from recording import BUDGET_TOKENS, TOP_K, _encoder, record
 from stats import paired_comparison, verdict
 
-from conftest import BUDGET_TOKENS, TOP_K, _encoder, record
 from supachunk import Chunk, Policy, build_canonical, stitch
 
 pytestmark = pytest.mark.benchmark

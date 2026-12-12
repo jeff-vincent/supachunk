@@ -8,8 +8,7 @@ from typing import Any
 
 import pytest
 from flows import vector_search
-
-from conftest import record
+from recording import record
 
 pytestmark = pytest.mark.benchmark
 

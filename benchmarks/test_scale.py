@@ -19,8 +19,8 @@ from statistics import quantiles
 import pytest
 from corpus import build_corpus
 from flows import make_chunker
+from recording import record
 
-from conftest import record
 from supachunk import (
     Chunk,
     DocStore,

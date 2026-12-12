@@ -23,8 +23,8 @@ from typing import Any
 import pytest
 from corpus import CATEGORIES, HEADER, BenchQuery
 from flows import contains_answer
+from recording import record
 
-from conftest import record
 from supachunk import Chunk, Policy, stitch
 
 pytestmark = pytest.mark.benchmark

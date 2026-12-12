@@ -13,8 +13,8 @@ from collections import Counter
 import pytest
 from corpus import SAFETY_WARNING, build_corpus
 from flows import make_chunker
+from recording import record
 
-from conftest import record
 from supachunk import AlignConfig, AlignmentError, align, build_canonical
 from supachunk.adapters.semchunk import align_semchunk
 

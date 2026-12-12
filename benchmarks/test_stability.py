@@ -20,8 +20,8 @@ from __future__ import annotations
 import pytest
 from corpus import BenchDoc, build_corpus, edited_copy
 from flows import make_chunker
+from recording import record
 
-from conftest import record
 from supachunk import ParserItem, build_canonical
 from supachunk.adapters.semchunk import align_semchunk
 from supachunk.ids import normalize_for_id

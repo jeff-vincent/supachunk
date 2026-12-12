@@ -62,6 +62,8 @@ class NeighborArm(ExactSearchArm):
                 )
                 groups.append((score, Passage("\n".join(chunks[lo : hi + 1]), doc_id)))
         groups.sort(key=lambda g: -g[0])
-        packer = BudgetPacker("whole", header=self._params.get("header", "none"))
+        packer = BudgetPacker(
+            self._params.get("packer", "whole"), header=self._params.get("header", "none")
+        )
         packed = packer.pack([p for _, p in groups], budget_tokens)
         return packed.context, packed.passages

@@ -6,31 +6,14 @@ models. The real dev-fastapi acceptance run is in test_arms_dev_corpus.py
 
 from __future__ import annotations
 
-import hashlib
-import math
-from collections.abc import Sequence
+from support import fake_encode
 
-from h2h.arms import ARMS, make_arm
+from h2h.arms import TEXT_ARMS, make_arm
 from h2h.corpora import PreparedCorpusData, PreparedDoc
 from h2h.embed import CachedEmbedder
 from h2h.packing import enforce_budget
 from h2h.tokens import count_tokens
 from supachunk import ItemType, ParserItem
-
-
-def fake_encode(texts: Sequence[str], role: str) -> list[list[float]]:
-    """Deterministic unit vectors from text hashes (shared-token geometry:
-    texts sharing words land closer because of the bag-of-words component)."""
-    out = []
-    for text in texts:
-        dims = [0.0] * 32
-        for word in text.lower().split():
-            digest = int(hashlib.sha256(word.encode()).hexdigest(), 16)
-            dims[digest % 32] += 1.0
-        norm = math.sqrt(sum(d * d for d in dims)) or 1.0
-        out.append([d / norm for d in dims])
-    return out
-
 
 PARA_A = (
     "The Alpha valve ships with a stainless manifold. "
@@ -72,7 +55,7 @@ def built_arm(arm_id: str, params: dict | None = None):
 
 
 def test_every_arm_builds_and_respects_budget() -> None:
-    for arm_id in ARMS:
+    for arm_id in TEXT_ARMS:
         arm = built_arm(arm_id)
         for budget in (48, 800):
             result = arm.retrieve("What is the torque for the access cover fastener?", budget)
@@ -87,7 +70,7 @@ def test_every_arm_builds_and_respects_budget() -> None:
 
 
 def test_retrieve_is_deterministic() -> None:
-    for arm_id in ARMS:
+    for arm_id in TEXT_ARMS:
         arm = built_arm(arm_id)
         a = arm.retrieve("torque for the access cover", 200)
         b = arm.retrieve("torque for the access cover", 200)

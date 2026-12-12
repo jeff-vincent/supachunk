@@ -40,10 +40,10 @@ from flows import (
     ensure_vector_index,
     vector_search,
 )
+from recording import BUDGET_TOKENS, TOP_K, _encoder, record
 from scoring import evidence_retrieved
 from stats import paired_comparison, verdict
 
-from conftest import BUDGET_TOKENS, TOP_K, _encoder, record
 from supachunk import Chunk, build_canonical, stitch
 
 pytestmark = pytest.mark.benchmark

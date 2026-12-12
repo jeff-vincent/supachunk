@@ -114,6 +114,13 @@ def test_m1_strict_containment_folds_encodings() -> None:
         result("… the ﬁnancial life-\ncycle costs …"),
     )
     assert score.strict is True
+    # Markdown inline markup is formatting: Docling re-serialization drops
+    # backticks/emphasis, so neither side may hinge on them.
+    score = score_query(
+        item(evidence=[Evidence("doc-a", "use `await` inside **async** functions")]),
+        result("use await inside async functions"),
+    )
+    assert score.strict is True
 
 
 def test_m2_soft_hits_when_linearization_reorders_tokens() -> None:
