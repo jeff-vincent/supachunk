@@ -1,0 +1,9 @@
+# neighbor: in-house +/-1 interval-merged reference (continuity; not industry).
+defaults:
+  chunk_tokens: 256
+  overlap_ratio: 0.0
+  k: 5
+  header: none
+grid:
+  chunk_tokens: [128, 256, 400]
+  k: [3, 5, 8, 12]

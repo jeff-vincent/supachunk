@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `stitch()` budget enforcement now includes discontinuity markers: markers
+  were assigned after the budget loop, so their rendered cost (`[...]` plus
+  a newline) could overrun the budget — invisible under the slack-bearing
+  default counter, a hard 801/800 overflow under an exact tiktoken counter
+  (caught by the H2H T5 acceptance run). The budget is re-enforced on the
+  final marked rendering, dropping whole passages from the low-score end.
+
 ### Changed
 
 - **Conservative dehyphenation is the new default** (H2H addendum A1).

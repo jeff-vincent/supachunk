@@ -1,0 +1,17 @@
+# sc family shared grid (SPEC 3.3); sc+expand/sc-sent inherit, differing in
+# expand_to_budget / unit granularity. 24-config cap: tune.py samples with a
+# fixed seed if the cross-product exceeds it.
+defaults:
+  chunk_tokens: 256
+  gap: 200
+  k: 5
+  relative_score_floor: null
+  max_passages_per_doc: null
+  expand_to_budget: false
+grid:
+  chunk_tokens: [128, 256, 400]
+  gap: [100, 200, 400]
+  relative_score_floor: [null, 0.90, 0.95]
+  max_passages_per_doc: [null, 2]
+  expand_to_budget: [false, true]
+  k: [5, 8, 12]

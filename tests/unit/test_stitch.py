@@ -232,6 +232,31 @@ def test_discontinuity_marker_between_non_contiguous_passages(
     assert passages[1].render().startswith("[...]\n")
 
 
+def test_budget_includes_discontinuity_markers(doc: CanonicalDocument, store: DocStore) -> None:
+    """Regression (H2H T5): with an exact token counter, the marker's own cost
+    overran the budget by a token (801/800) because markers were assigned
+    after the budget loop. The budget must hold on the final marked render."""
+    support = doc.text.index("Support is available")
+    hits = [
+        (chunk_at(doc, "doc-1", 0, 30), 0.9),
+        (chunk_at(doc, "doc-1", support, support + 30), 0.8),
+    ]
+    counter = len  # exact character counter: no hidden slack
+    both = stitch(
+        hits, store, Policy(gap=0, token_counter=counter, budget_tokens=10_000, **NO_SNAP)
+    )
+    assert len(both) == 2 and both[1].leading_marker == "[...]"
+    marked_total = sum(len(p.render()) for p in both)
+    unmarked_total = marked_total - len("[...]\n")
+    # A budget that fits the passages but not the marker: the low-score
+    # passage is dropped whole rather than overflowing.
+    tight = stitch(
+        hits, store, Policy(gap=0, token_counter=counter, budget_tokens=unmarked_total, **NO_SNAP)
+    )
+    assert len(tight) == 1
+    assert sum(len(p.render()) for p in tight) <= unmarked_total
+
+
 def test_canonical_hash_mismatch_raises(doc: CanonicalDocument) -> None:
     store = DocStore()
     stale = build_canonical([ParserItem("The document has changed since indexing.")])

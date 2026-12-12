@@ -1,0 +1,11 @@
+# naive: LangChain RecursiveCharacterTextSplitter, score-ordered join (SPEC 3.3).
+defaults:
+  chunk_tokens: 256
+  overlap_ratio: 0.0
+  k: 5
+  packer: whole
+  header: none
+grid:
+  chunk_tokens: [128, 256, 400]
+  overlap_ratio: [0.0, 0.15]
+  k: [3, 5, 8, 12]

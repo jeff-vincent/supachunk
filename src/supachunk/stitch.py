@@ -365,6 +365,18 @@ def stitch(
     surviving.sort(key=lambda p: (-doc_rank[p.doc_id], p.doc_id, p.span.start))
 
     # Discontinuity markers between non-contiguous passages of one document.
+    # Markers cost tokens too (the M6.1 801/800 overrun under an exact
+    # counter), so the budget is re-enforced on the marked rendering: drop
+    # whole passages from the low-score end until the final render holds.
+    while True:
+        final = _assign_markers(surviving, active)
+        if not final or sum(counter(p.render()) for p in final) <= active.budget_tokens:
+            return final
+        lowest = min(range(len(surviving)), key=lambda i: surviving[i].best_score)
+        del surviving[lowest]
+
+
+def _assign_markers(surviving: Sequence[Passage], active: Policy) -> list[Passage]:
     final: list[Passage] = []
     for passage in surviving:
         if (
