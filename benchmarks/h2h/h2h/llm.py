@@ -22,6 +22,7 @@ import hashlib
 import os
 import sqlite3
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -38,14 +39,44 @@ class LLMCallCapExceeded(RuntimeError):
     pass
 
 
-class CachedLLM:
-    """Exact-prompt cache with a hard call cap."""
+@dataclass
+class SpendMeter:
+    """Token/price accounting shared by every call; ``H2H_MAX_LLM_USD``
+    aborts a run that would exceed the budget. Prices come from the
+    environment (``H2H_USD_PER_MTOK_IN``/``_OUT``) so the cap is meaningful
+    only when they are set — ``plan`` plus the call cap guard the rest."""
 
-    def __init__(self, call: CallFn, cache_path: Path | None = None) -> None:
+    usd_per_mtok_in: float = float(os.environ.get("H2H_USD_PER_MTOK_IN", "0"))
+    usd_per_mtok_out: float = float(os.environ.get("H2H_USD_PER_MTOK_OUT", "0"))
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+    def add(self, input_tokens: int, output_tokens: int) -> None:
+        self.input_tokens += input_tokens
+        self.output_tokens += output_tokens
+
+    @property
+    def usd(self) -> float:
+        return (
+            self.input_tokens * self.usd_per_mtok_in + self.output_tokens * self.usd_per_mtok_out
+        ) / 1_000_000
+
+
+class CachedLLM:
+    """Exact-prompt cache with hard call and spend caps."""
+
+    def __init__(
+        self,
+        call: CallFn,
+        cache_path: Path | None = None,
+        meter: SpendMeter | None = None,
+    ) -> None:
         self._call = call
+        self.meter = meter
         self.calls_made = 0
         self.cache_hits = 0
         self.max_calls = int(os.environ.get("H2H_MAX_LLM_CALLS", "0")) or None
+        self.max_usd = float(os.environ.get("H2H_MAX_LLM_USD", "0")) or None
         self._db = sqlite3.connect(str(cache_path) if cache_path is not None else ":memory:")
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS llm_cache ("
@@ -68,6 +99,10 @@ class CachedLLM:
             raise LLMCallCapExceeded(
                 f"H2H_MAX_LLM_CALLS={self.max_calls} reached; raise the cap to continue"
             )
+        if self.max_usd is not None and self.meter is not None and self.meter.usd >= self.max_usd:
+            raise LLMCallCapExceeded(
+                f"H2H_MAX_LLM_USD={self.max_usd} reached (${self.meter.usd:.2f} spent)"
+            )
         completion = self._call(model_id, prompt)
         self.calls_made += 1
         self._db.execute(
@@ -82,8 +117,11 @@ class CachedLLM:
         self._db.close()
 
 
-def anthropic_call(*, max_tokens: int = 1024) -> CallFn:
-    """CallFn over the Anthropic Messages API (needs ``ANTHROPIC_API_KEY``)."""
+def anthropic_call(*, max_tokens: int = 1024, meter: SpendMeter | None = None) -> CallFn:
+    """CallFn over the Anthropic Messages API (needs ``ANTHROPIC_API_KEY``).
+
+    Records token usage into ``meter`` when given, feeding the USD cap.
+    """
     client: anthropic.Anthropic | None = None
 
     def call(model_id: str, prompt: str) -> str:
@@ -97,6 +135,8 @@ def anthropic_call(*, max_tokens: int = 1024) -> CallFn:
             max_tokens=max_tokens,
             messages=[{"role": "user", "content": prompt}],
         )
+        if meter is not None:
+            meter.add(response.usage.input_tokens, response.usage.output_tokens)
         return "".join(block.text for block in response.content if block.type == "text")
 
     return call
