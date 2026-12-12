@@ -11,24 +11,32 @@ Run from ``benchmarks/h2h/`` or anywhere; paths resolve relative to this file.
 
 from __future__ import annotations
 
-import argparse
-import json
-import os
-import platform
-import subprocess
-import sys
-from importlib.metadata import PackageNotFoundError, version
-from pathlib import Path
+# Script-mode guard, before any other import: running this file directly puts
+# the package directory at sys.path[0], where types.py shadows the stdlib
+# module on interpreters that have not cached it yet (CI 3.12: enum imports
+# types mid-startup). Replace it with the package parent so `import h2h.*`
+# works instead.
+import os  # noqa: E402
+import sys  # noqa: E402
 
-import tomllib
+_PKG_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path[:] = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != _PKG_DIR]
+_H2H_DIR = os.path.dirname(_PKG_DIR)
+if _H2H_DIR not in sys.path:
+    sys.path.insert(0, _H2H_DIR)
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import platform  # noqa: E402
+import subprocess  # noqa: E402
+from importlib.metadata import PackageNotFoundError, version  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import tomllib  # noqa: E402
 
 H2H_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = H2H_ROOT.parent.parent
 TIKTOKEN_CACHE = H2H_ROOT / ".tiktoken_cache"
-
-# Allow running as a plain script (python benchmarks/h2h/h2h/run.py ...).
-if str(H2H_ROOT) not in sys.path:
-    sys.path.insert(0, str(H2H_ROOT))
 
 
 def pinned_packages() -> dict[str, str]:
