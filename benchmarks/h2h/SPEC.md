@@ -327,3 +327,42 @@ The agent proceeds with these defaults unless Jeff changes them.
 | Human review load | About 240 prose items plus about 60 in-house PDF items, reviewed in `gold_review.py` |
 
 What this gate can conclude: whether supachunk's token savings and provenance cost anything in containment or answer quality against the real alternatives, and whether its PDF page handling beats Docling's own chunking. Both a clear win and a clean "no performance case" are acceptable outcomes.
+
+---
+
+## Amendments (r1.1, 2026-12-12 — pre-freeze review fixes; recorded before any TEST data)
+
+1. **Prose primary estimand (review item 1).** The review-sampled prose gold
+   carries ~44% straddle items against a ~9.8% natural prevalence measured on
+   the full candidate pools (k8s 537/5,634; Rust 412/4,078). Pooled prose
+   containment for C1/C2 is therefore **post-stratified** to natural
+   prevalence (weights: straddle 0.098, single 0.902), and the straddle
+   stratum is always reported separately. The `straddle` tag remains defined
+   against the fixed 256-token reference chunking — a corpus property, not an
+   arm property — and this caveat is restated wherever the stratum is used.
+2. **Claim arm.** Claims C1–C5 are evaluated for arm `sc` only; `sc+expand`
+   and `sc-sent` are reported descriptively. One tuned configuration per arm,
+   same search procedure and evaluation budget for every arm (a defaults-
+   anchored one-factor sweep plus seeded fill, 24 evaluations each).
+3. **Verdict table completion (review).** The case where neither C1 nor C2
+   holds but not all of {C1, C2, C5} fail is **INCONCLUSIVE**: no GO claim is
+   published, no NO-GO positioning change is forced, and the decision defers
+   to a revision with the RESERVE split. "Inferior" (CI entirely below the
+   margin) is added to the claim wording so a clear loss is named.
+4. **Guard hardening (review item 2).** `run.py test` additionally requires
+   the pre-registration tag to equal HEAD with a clean tree, records the sha
+   in the results, and writes a completion tag (`h2h-ran-<rev>`) so deleting
+   the gitignored results directory cannot re-arm the run.
+5. **Judge (review item 4).** Judge default is `claude-sonnet-5-5` (newer and
+   stronger than the generator `claude-haiku-5-5`). All roles are Anthropic
+   by owner decision — a same-family deviation from section 9; the recorded
+   mitigation is a cross-vendor judge over the 100-pair audit sample, pending
+   a second provider key. Unparseable judge replies are retried once and
+   otherwise scored incorrect with their rate reported.
+6. **MDE honesty (review).** The minimum-detectable-effect simulation accepts
+   a document design effect (cluster size, ICC); the pre-run print uses the
+   real per-corpus clustering. The C3 straddle test (37 queries over 22
+   documents) is expected to be underpowered; "inconclusive" is the honest
+   anticipated outcome there.
+7. **RESERVE split.** Drafted and sealed alongside TEST gold (>= 80 items,
+   disjoint candidates), reserved for revision r2.

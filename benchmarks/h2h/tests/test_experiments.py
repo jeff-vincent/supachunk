@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from support import fake_encode
 
 from h2h.corpora import PreparedCorpusData, PreparedDoc
@@ -136,3 +137,31 @@ def test_reembed_fraction_distinguishes_identities() -> None:
         assert result["native"] >= result["content_hash"]
     # A top insertion shifts positions; an end insertion does not.
     assert top_edit["native"] >= end_edit["native"]
+
+
+def test_supachunk_native_identity_is_content_hashed() -> None:
+    # Review fix: supachunk's identity is the content-hashed chunk_id, so a
+    # top insertion must not charge it positional re-embedding costs the way
+    # it charges a positional arm. Needs a doc with stable per-paragraph
+    # chunks: paragraphs shorter than the chunk size, so only positions shift.
+    paragraphs = [
+        f"Paragraph {i} describes maintenance step number {i} for the unit in considerable "
+        f"detail, covering the inspection sequence, lubrication points and torque checks "
+        f"required before step {i + 1} may begin."
+        for i in range(8)
+    ]
+    doc = PreparedDoc(
+        doc_id="doc-long",
+        raw_text="\n\n".join(paragraphs),
+        items=tuple(ParserItem(p, page_index=0) for p in paragraphs),
+    )
+    base = PreparedCorpusData("toy-long", (doc,))
+    edited = edited_corpus(base, "top")
+    naive = reembed_fraction("naive", {"chunk_tokens": 32}, base, edited, embedder)
+    sc = reembed_fraction("sc", {"chunk_tokens": 32}, base, edited, embedder)
+    assert naive["native"] is not None and sc["native"] is not None
+    # Positional identity re-embeds nearly everything after a top insertion;
+    # content-hashed identity re-embeds only the new content.
+    assert naive["native"] > 0.8
+    assert sc["native"] < 0.5
+    assert sc["native"] == pytest.approx(sc["content_hash"], abs=0.2)

@@ -76,6 +76,12 @@ class ExactSearchArm(ABC):
             timings={"embed_query_s": t1 - t0, "search_s": t2 - t1, "assemble_s": t3 - t2},
         )
 
+    def native_unit_keys(self) -> list[tuple[object, str]]:
+        """(native identity, embedded text) per unit, for M10. The default
+        identity is positional (doc, locator); arms with stable content-
+        addressed identities override (supachunk: chunk_id)."""
+        return [((unit.doc_id, unit.locator), unit.text) for unit in self._units]
+
 
 def token_splitter(chunk_tokens: int, overlap_ratio: float = 0.0) -> Any:
     """The shared chunker for raw-text arms and supachunk alignment: LangChain

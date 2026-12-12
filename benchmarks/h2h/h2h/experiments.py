@@ -56,6 +56,7 @@ class QueryRecord:
     distractor_exposed: bool
     page_attr_hits: int | None
     page_attr_scored: int | None
+    page_attr_pages: int | None  # total pages across scored passages (width guard)
     strata: list[str] = field(default_factory=list)
 
 
@@ -111,6 +112,7 @@ def run_flows(
                             distractor_exposed=score.distractor_exposed,
                             page_attr_hits=attr[0] if attr else None,
                             page_attr_scored=attr[1] if attr else None,
+                            page_attr_pages=attr[2] if attr else None,
                             strata=list(item.strata),
                         )
                     )
@@ -199,26 +201,44 @@ EDIT_PARAGRAPH = "A newly inserted maintenance notice applies from the next revi
 
 def edited_corpus(corpus: PreparedCorpusData, position: str) -> PreparedCorpusData:
     """Deterministic edit: insert one paragraph at the top, middle or end of
-    every document (SPEC M10 asks for >= 20 documents across positions)."""
+    every document (SPEC M10 asks for >= 20 documents across positions).
+
+    The raw-text insertion point is aligned to the *item* insertion point
+    (the middle item's text located in raw_text), so item-based and raw-text
+    arms see the edit at the same place (review fix)."""
     docs = []
     for doc in corpus:
         items = list(doc.items)
         index = {"top": 0, "middle": len(items) // 2, "end": len(items)}[position]
         new_item = ParserItem(EDIT_PARAGRAPH, item_type=ItemType.PARAGRAPH)
         items.insert(index, new_item)
-        paragraphs = doc.raw_text.split("\n\n")
-        p_index = {"top": 0, "middle": len(paragraphs) // 2, "end": len(paragraphs)}[position]
-        paragraphs.insert(p_index, EDIT_PARAGRAPH)
+        raw_text = _insert_aligned(doc.raw_text, doc.items, position)
         docs.append(
             PreparedDoc(
                 doc_id=doc.doc_id,
-                raw_text="\n\n".join(paragraphs),
+                raw_text=raw_text,
                 items=tuple(items),
                 raw_pages=doc.raw_pages,
                 source_path=doc.source_path,
             )
         )
     return PreparedCorpusData(corpus_id=f"{corpus.corpus_id}-edit-{position}", docs=tuple(docs))
+
+
+def _insert_aligned(raw_text: str, items: Sequence[ParserItem], position: str) -> str:
+    if position == "top":
+        return EDIT_PARAGRAPH + "\n\n" + raw_text
+    if position == "end":
+        return raw_text + "\n\n" + EDIT_PARAGRAPH
+    # middle: before the raw-text occurrence of the middle item's text
+    middle_item = items[len(items) // 2]
+    anchor = middle_item.text[:60]
+    offset = raw_text.find(anchor)
+    if offset < 0:
+        paragraphs = raw_text.split("\n\n")
+        paragraphs.insert(len(paragraphs) // 2, EDIT_PARAGRAPH)
+        return "\n\n".join(paragraphs)
+    return raw_text[:offset] + EDIT_PARAGRAPH + "\n\n" + raw_text[offset:]
 
 
 def reembed_fraction(
@@ -250,10 +270,12 @@ def reembed_fraction(
     content_hash = embedder.misses / total if total else 0.0
 
     native: float | None = None
-    units_before = getattr(before, "_units", None)
-    units_after = getattr(after, "_units", None)
-    if units_before is not None and units_after is not None and units_after:
-        by_locator = {(u.doc_id, u.locator): u.text for u in units_before}
-        changed = sum(1 for u in units_after if by_locator.get((u.doc_id, u.locator)) != u.text)
-        native = changed / len(units_after)
+    keys_fn_before = getattr(before, "native_unit_keys", None)
+    keys_fn_after = getattr(after, "native_unit_keys", None)
+    if keys_fn_before is not None and keys_fn_after is not None:
+        by_key = dict(keys_fn_before())
+        after_keys = keys_fn_after()
+        if after_keys:
+            changed = sum(1 for key, text in after_keys if by_key.get(key) != text)
+            native = changed / len(after_keys)
     return {"content_hash": content_hash, "native": native, "units": float(total)}

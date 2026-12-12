@@ -66,10 +66,26 @@ def test_not_found_is_incorrect_without_a_judge_call(tmp_path: Path) -> None:
     assert judge_answer(llm, "q", "gold", "Not found.").judged_by == "rule"
 
 
-def test_unparseable_judge_reply_is_incorrect(tmp_path: Path) -> None:
-    llm, _ = scripted_llm(tmp_path, {"CANDIDATE ANSWER": "I think it's fine!"})
+def test_unparseable_judge_reply_retries_then_scores_incorrect(tmp_path: Path) -> None:
+    replies = iter(["I think it's fine!", "still not json"])
+    calls: list[str] = []
+
+    def flaky(model: str, prompt: str) -> str:
+        calls.append(prompt)
+        return next(replies)
+
+    llm = CachedLLM(flaky, cache_path=tmp_path / "c.sqlite")
     verdict = judge_answer(llm, "q", "gold", "some answer")
-    assert verdict.correct is False and "unparseable" in verdict.reason
+    assert verdict.correct is False and verdict.judged_by == "unparseable"
+    assert len(calls) == 2  # one retry with the format restated
+    assert "not a single JSON object" in calls[1]
+
+
+def test_unparseable_then_valid_retry_recovers(tmp_path: Path) -> None:
+    replies = iter(["garbage", json.dumps({"verdict": "correct", "reason": "ok"})])
+    llm = CachedLLM(lambda m, p: next(replies), cache_path=tmp_path / "c2.sqlite")
+    verdict = judge_answer(llm, "q", "gold", "some answer")
+    assert verdict.correct is True and verdict.judged_by == JUDGE_MODEL
 
 
 def test_plan_counts_only_uncached_calls(tmp_path: Path) -> None:

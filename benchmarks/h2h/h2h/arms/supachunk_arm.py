@@ -61,6 +61,28 @@ class SupachunkArm(ExactSearchArm):
                 embed_texts.append(chunk.embed_text)
         return units, embed_texts
 
+    def native_unit_keys(self) -> list[tuple[object, str]]:
+        """supachunk's re-embedding identity is normalized chunk content plus
+        the occurrence ordinal within the document (schema-v2 semantics, M6
+        stability measurement) — not the span position, and not the full
+        chunk_id, which deliberately binds the document hash for resolve-time
+        integrity. Span locators would charge supachunk positional costs its
+        identity scheme is designed to avoid (review fix)."""
+        from collections import Counter
+
+        from supachunk.ids import normalize_for_id
+
+        occurrences: dict[str, Counter[str]] = {}
+        out: list[tuple[object, str]] = []
+        for unit in self._units:
+            chunk = self._chunk_by_key[(unit.doc_id, unit.locator)]  # type: ignore[index]
+            normalized = normalize_for_id(chunk.embed_text)
+            counter = occurrences.setdefault(unit.doc_id, Counter())
+            key = (unit.doc_id, normalized, counter[normalized])
+            counter[normalized] += 1
+            out.append((key, chunk.embed_text))
+        return out
+
     def _sentence_chunks(self, doc_id: str, canonical: Any) -> list[Chunk]:
         from collections import Counter
 

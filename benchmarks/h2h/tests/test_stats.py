@@ -80,6 +80,14 @@ def test_min_detectable_effect_shrinks_with_n() -> None:
     assert 1 <= large < small <= 50
 
 
+def test_min_detectable_effect_clustering_costs_power() -> None:
+    # Review fix: the plain simulation was optimistic; a design effect from
+    # document clustering must raise the MDE (C3: 37 queries / 22 docs).
+    plain = min_detectable_effect(150, 0.15, simulations=300)
+    clustered = min_detectable_effect(150, 0.15, simulations=300, cluster_size=4, icc=0.5)
+    assert clustered > plain
+
+
 def test_claim_wording_rules() -> None:
     from h2h.stats import BootstrapCI
 
@@ -88,5 +96,9 @@ def test_claim_wording_rules() -> None:
     # Significant p but CI touching zero is not superior; still non-inferior.
     edge = BootstrapCI(point=0.05, lo=-0.01, hi=0.11, resamples=1)
     assert claim_wording(edge, holm_p=0.01, alpha=0.05, ni_margin=0.08) == "non-inferior (0.08 pp)"
-    bad = BootstrapCI(point=-0.10, lo=-0.20, hi=0.00, resamples=1)
-    assert claim_wording(bad, holm_p=0.30, alpha=0.05, ni_margin=0.08) == "inconclusive"
+    # CI straddling the margin is inconclusive...
+    straddling = BootstrapCI(point=-0.10, lo=-0.20, hi=0.00, resamples=1)
+    assert claim_wording(straddling, holm_p=0.30, alpha=0.05, ni_margin=0.08) == "inconclusive"
+    # ...but a CI entirely below the margin is a named loss (review fix).
+    lost = BootstrapCI(point=-0.20, lo=-0.30, hi=-0.12, resamples=1)
+    assert claim_wording(lost, holm_p=0.001, alpha=0.05, ni_margin=0.08) == "inferior"

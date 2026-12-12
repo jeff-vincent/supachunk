@@ -32,6 +32,7 @@ import subprocess  # noqa: E402
 import time  # noqa: E402
 from importlib.metadata import PackageNotFoundError, version  # noqa: E402
 from pathlib import Path  # noqa: E402
+from typing import Any  # noqa: E402
 
 import tomllib  # noqa: E402
 
@@ -112,23 +113,47 @@ class GuardError(RuntimeError):
     """A P4 precondition failed; the TEST run must not proceed (SPEC 7)."""
 
 
-def check_test_guard(revision: str) -> None:
-    """``run.py test`` preconditions, all mechanical:
+def _git(args: list[str]) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+    ).stdout.strip()
 
-    1. the pre-registration tag ``h2h-prereg-<revision>`` exists,
+
+def check_test_guard(revision: str) -> str:
+    """``run.py test`` preconditions, all mechanical (review-hardened):
+
+    1. the pre-registration tag ``h2h-prereg-<revision>`` exists AND points at
+       HEAD, with a clean working tree — the tag pins the exact code that runs,
     2. gold hashes match ``gold/SEALED.json`` (hashes checked, never read),
     3. frozen configs are intact,
-    4. no results for this revision exist yet (one run per revision).
+    4. the completion tag ``h2h-ran-<revision>`` does not exist and no results
+       directory exists — one run per revision; the completion tag survives a
+       deleted (gitignored) results directory, so re-arming the run requires a
+       visible, deliberate ``git tag -d``.
+
+    Returns the HEAD sha, recorded in the results.
     """
     from h2h.gold import verify_sealed
     from h2h.tune import verify_frozen
 
     tag = f"h2h-prereg-{revision}"
-    listed = subprocess.run(
-        ["git", "tag", "-l", tag], cwd=REPO_ROOT, capture_output=True, text=True, check=False
-    ).stdout.strip()
-    if listed != tag:
+    if _git(["tag", "-l", tag]) != tag:
         raise GuardError(f"missing pre-registration tag {tag!r}: freeze (P3) before testing")
+    head = _git(["rev-parse", "HEAD"])
+    tag_commit = _git(["rev-parse", f"{tag}^{{commit}}"])
+    if head != tag_commit:
+        raise GuardError(
+            f"tag {tag} points at {tag_commit[:12]}, HEAD is {head[:12]}: "
+            "the sealed run must execute exactly the tagged code"
+        )
+    if _git(["status", "--porcelain"]):
+        raise GuardError("working tree is not clean: commit or stash before the sealed run")
+    done_tag = f"h2h-ran-{revision}"
+    if _git(["tag", "-l", done_tag]) == done_tag:
+        raise GuardError(
+            f"completion tag {done_tag} exists: one TEST run per revision; a bug fix "
+            "starts the next revision with a new tag and the RESERVE split"
+        )
     problems = verify_sealed(H2H_ROOT / "gold")
     if problems:
         raise GuardError("gold seal check failed: " + "; ".join(problems))
@@ -141,11 +166,92 @@ def check_test_guard(revision: str) -> None:
             f"{results_dir} already exists: one TEST run per revision; a bug fix "
             "starts the next revision with a new tag and the RESERVE split"
         )
+    return head
 
 
-def cmd_test(revision: str) -> int:
-    check_test_guard(revision)
-    print(f"guard passed for revision {revision}; experiment runner lands with T9/T11")
+def _test_groups() -> list[Any]:
+    """The sealed TEST corpus groups (built only at P4)."""
+    from h2h.corpora.financebench import load_questions, to_gold
+    from h2h.corpora.pdf import load_pdf_corpus
+    from h2h.gold import GoldItem, load_gold
+    from h2h.test_run import CorpusGroup, prose_group_from_normalized
+
+    data = REPO_ROOT / "benchmarks" / "data"
+    prose_budgets = [120, 240, 480, 800, 1600]
+    groups = [
+        prose_group_from_normalized(
+            "test-prose-a",
+            data / "prose_prep" / "normalized_docs_test-prose-a.jsonl",
+            H2H_ROOT / "gold" / "test-prose-a.jsonl",
+            prose_budgets,
+        ),
+        prose_group_from_normalized(
+            "test-prose-b",
+            data / "prose_prep" / "normalized_docs_test-prose-b.jsonl",
+            H2H_ROOT / "gold" / "test-prose-b.jsonl",
+            prose_budgets,
+        ),
+    ]
+    inhouse_gold = [
+        g for g in load_gold(H2H_ROOT / "gold" / "test-pdf-inhouse.jsonl") if g.reviewed
+    ]
+    groups.append(
+        CorpusGroup(
+            corpora=[load_pdf_corpus("test-pdf-inhouse", data / "pdf_inhouse" / "selected")],
+            gold=inhouse_gold,
+            budgets=[240, 800],
+            label="test-pdf-inhouse",
+        )
+    )
+    fb_questions = load_questions(data / "financebench")
+    fb_gold = [GoldItem.from_json(g) for g in to_gold(fb_questions)]
+    groups.append(
+        CorpusGroup(
+            corpora=[load_pdf_corpus("test-pdf-public", data / "financebench" / "pdfs")],
+            gold=fb_gold,
+            budgets=[800, 1600, 3200],  # A2: tight budgets cannot hold the evidence
+            label="test-pdf-public",
+        )
+    )
+    return groups
+
+
+def cmd_test(revision: str, dev: bool) -> int:
+    from h2h.arms import ARMS
+    from h2h.embed import CachedEmbedder, sentence_transformer_encode
+    from h2h.test_run import dev_group, run_groups
+
+    embedder = CachedEmbedder(
+        "MongoDB/voyage-4-nano",
+        sentence_transformer_encode("MongoDB/voyage-4-nano"),
+        cache_path=H2H_ROOT / "results" / "embed_cache.sqlite",
+    )
+    if dev:
+        # Same orchestration path, DEV inputs, no guard, overwritable output.
+        groups = [dev_group(8, 10, [240, 800])]
+        arm_params: dict[str, dict[str, Any]] = {arm_id: {} for arm_id in ARMS}
+        out = H2H_ROOT / "results" / "test_dev_dryrun"
+        results = run_groups(groups, embedder, arm_params, out)
+        print(json.dumps(results["groups"]["dev-fastapi"]["comparisons@800"], indent=2))
+        print(f"dev dry run through the TEST path -> {out}")
+        return 0
+
+    head = check_test_guard(revision)
+    frozen = json.loads((H2H_ROOT / "configs" / "frozen_configs.json").read_text())
+    arm_params = frozen["configs"]
+    out = H2H_ROOT / "results" / f"test_{revision}"
+    results = run_groups(_test_groups(), embedder, arm_params, out)
+    (out / "RUN.json").write_text(
+        json.dumps(
+            {"revision": revision, "git_sha": head, "frozen_sha": frozen["sha256"]}, indent=2
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    subprocess.run(["git", "tag", f"h2h-ran-{revision}"], cwd=REPO_ROOT, check=True)
+    print(
+        f"TEST run {revision} complete at {head[:12]} -> {out}; completion tag h2h-ran-{revision}"
+    )
     return 0
 
 
@@ -249,6 +355,9 @@ def main(argv: list[str] | None = None) -> int:
     fb.add_argument("--max-docs", type=int, default=None, help="limit PDFs scanned (smoke runs)")
     test = sub.add_parser("test", help="run the sealed TEST phase (P4; guarded)")
     test.add_argument("--revision", default="r1")
+    test.add_argument(
+        "--dev", action="store_true", help="dry-run the TEST orchestration on DEV (no guard)"
+    )
     dry = sub.add_parser("dev-dry-run", help="small-n end-to-end run on DEV + E5 call plan (T13)")
     dry.add_argument("--docs", type=int, default=8)
     dry.add_argument("--queries", type=int, default=10)
@@ -261,7 +370,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "financebench-dryrun":
         return cmd_financebench_dryrun(args.repo, args.max_docs)
     if args.command == "test":
-        return cmd_test(args.revision)
+        return cmd_test(args.revision, args.dev)
     if args.command == "dev-dry-run":
         return cmd_dev_dry_run(args.docs, args.queries, args.budgets)
     raise AssertionError(args.command)

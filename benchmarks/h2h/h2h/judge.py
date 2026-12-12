@@ -9,9 +9,15 @@ before any spending.
 
 Models (user decision 2026-12-11: Anthropic, lightweight): generator
 ``H2H_GENERATOR_MODEL`` (default ``claude-haiku-5-5``), judge
-``H2H_JUDGE_MODEL`` (default ``claude-sonnet-4-6``) — a stronger model from
-a different model tier; the SPEC asked for a different *vendor* family,
-recorded as a deviation since both are Anthropic by decision.
+``H2H_JUDGE_MODEL`` (default ``claude-sonnet-5-5`` — a stronger, *newer*
+model than the generator, per review; the SPEC asked for a different
+*vendor* family, recorded as a deviation since both are Anthropic by
+decision; a cross-vendor judge on the 100-pair audit sample is the
+recorded mitigation and needs a second provider's key).
+
+Unparseable judge replies are retried once with the format restated; a
+still-unparseable reply scores incorrect with ``judged_by="unparseable"``
+so the runner can report the rate instead of silently absorbing it.
 """
 
 from __future__ import annotations
@@ -28,7 +34,7 @@ from h2h.llm import CachedLLM
 
 H2H_ROOT = Path(__file__).resolve().parent.parent
 GENERATOR_MODEL = os.environ.get("H2H_GENERATOR_MODEL", "claude-haiku-5-5")
-JUDGE_MODEL = os.environ.get("H2H_JUDGE_MODEL", "claude-sonnet-4-6")
+JUDGE_MODEL = os.environ.get("H2H_JUDGE_MODEL", "claude-sonnet-5-5")
 NOT_FOUND = "not found"
 
 
@@ -70,19 +76,37 @@ def judge_answer(
         _template("judge.md"),
         {"question": question, "gold_answer": gold_answer, "candidate": candidate},
     )
-    completion = llm.complete("judge", model, prompt)
+    for attempt in (0, 1):
+        completion = llm.complete("judge", model, prompt)
+        parsed = _parse_judgement(completion)
+        if parsed is not None:
+            verdict, reason = parsed
+            return Judgement(correct=verdict == "correct", reason=reason, judged_by=model)
+        if attempt == 0:  # one retry with the format restated (review fix)
+            prompt += (
+                "\n\nYour previous reply was not a single JSON object. Reply with exactly:"
+                ' {"verdict": "correct" or "incorrect", "reason": "one short line"}'
+            )
+    return Judgement(
+        correct=False,
+        reason=f"unparseable judge reply after retry: {completion.strip()[:80]}",
+        judged_by="unparseable",
+    )
+
+
+def _parse_judgement(completion: str) -> tuple[str, str] | None:
     text = completion.strip()
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
-        return Judgement(
-            correct=False, reason=f"unparseable judge reply: {text[:80]}", judged_by=model
-        )
-    parsed = json.loads(text[start : end + 1])
-    return Judgement(
-        correct=str(parsed.get("verdict", "")).lower() == "correct",
-        reason=str(parsed.get("reason", "")),
-        judged_by=model,
-    )
+        return None
+    try:
+        parsed = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    verdict = str(parsed.get("verdict", "")).lower()
+    if verdict not in ("correct", "incorrect"):
+        return None
+    return verdict, str(parsed.get("reason", ""))
 
 
 def plan_calls(

@@ -69,11 +69,14 @@ class QueryScore:
     tokens: int  # M3
     assembly_loss: bool  # any evidence lost at assembly
     retrieval_miss: bool  # any evidence never retrieved
-    distractor_exposed: bool  # M6; meaningful on the distractor stratum
-    page_attribution: tuple[int, int] | None  # M7 (hits, scored); None = N/A
+    distractor_exposed: bool  # M6; word-bounded; meaningful on the distractor stratum
+    page_attribution: tuple[int, int, int] | None  # M7 (hits, scored, total pages); None = N/A
 
 
 def evidence_retrieved(evidence: Evidence, retrieved: Sequence[RetrievedUnit]) -> bool:
+    """Straddle-aware retrieval: folded containment within each *contiguous*
+    group of a document's retrieved units. Non-adjacent units never join —
+    joining them fabricated matches across unrelated regions (review fix)."""
     fold = _fold()
     needle = fold(evidence.text)
     by_doc: dict[str, list[RetrievedUnit]] = {}
@@ -81,9 +84,33 @@ def evidence_retrieved(evidence: Evidence, retrieved: Sequence[RetrievedUnit]) -
         by_doc.setdefault(unit.doc_id, []).append(unit)
     for units in by_doc.values():
         ordered = sorted(units, key=_locator_key)
-        joined = fold(" ".join(unit.text for unit in ordered))
-        if needle in joined:
-            return True
+        for group in _contiguous_groups(ordered):
+            joined = fold(" ".join(unit.text for unit in group))
+            if needle in joined:
+                return True
+    return False
+
+
+#: Span-locator gap (chars) still considered contiguous: covers separators
+#: and snapped boundaries without bridging unrelated regions.
+_CONTIGUOUS_SPAN_GAP = 8
+
+
+def _contiguous_groups(ordered: list[RetrievedUnit]) -> list[list[RetrievedUnit]]:
+    groups: list[list[RetrievedUnit]] = []
+    for unit in ordered:
+        if groups and _adjacent(groups[-1][-1], unit):
+            groups[-1].append(unit)
+        else:
+            groups.append([unit])
+    return groups
+
+
+def _adjacent(a: RetrievedUnit, b: RetrievedUnit) -> bool:
+    if isinstance(a.locator, tuple) and isinstance(b.locator, tuple):
+        return b.locator[0] - a.locator[1] <= _CONTIGUOUS_SPAN_GAP
+    if isinstance(a.locator, int) and isinstance(b.locator, int):
+        return b.locator - a.locator <= 1
     return False
 
 
@@ -93,13 +120,23 @@ def _locator_key(unit: RetrievedUnit) -> tuple[int, int]:
     return (unit.locator, unit.locator)
 
 
-def _page_attribution(item: GoldItem, passages: Sequence[Passage]) -> tuple[int, int] | None:
+def _word_bounded(needle: str, haystack: str) -> bool:
+    """Alphanumeric-bounded containment: '30' must not match inside '300'."""
+    if not needle:
+        return False
+    pattern = rf"(?<![0-9A-Za-z]){re.escape(needle)}(?![0-9A-Za-z])"
+    return re.search(pattern, haystack) is not None
+
+
+def _page_attribution(item: GoldItem, passages: Sequence[Passage]) -> tuple[int, int, int] | None:
     """M7: among passages satisfying M2 for an evidence item with a gold page,
-    the fraction whose reported pages include that page. N/A (None) when no
-    passage carries page metadata."""
+    the fraction whose reported pages include that page — plus the total page
+    count across scored passages, because wide page ranges make attribution
+    cheap and the report must show pages-per-passage beside accuracy.
+    Returns (hits, scored, total_pages); N/A (None) without page metadata."""
     if not any(p.pages is not None for p in passages):
         return None
-    hits = scored = 0
+    hits = scored = total_pages = 0
     for evidence in item.evidence:
         if evidence.page is None:
             continue
@@ -107,11 +144,12 @@ def _page_attribution(item: GoldItem, passages: Sequence[Passage]) -> tuple[int,
             if soft_coverage(evidence.text, passage.text) < SOFT_COVERAGE_THRESHOLD:
                 continue
             scored += 1
+            total_pages += len(passage.pages or ())
             if passage.pages is not None and evidence.page in passage.pages:
                 hits += 1
     if scored == 0:
         return None
-    return hits, scored
+    return hits, scored, total_pages
 
 
 def score_query(item: GoldItem, result: ArmResult) -> QueryScore:
@@ -137,7 +175,7 @@ def score_query(item: GoldItem, result: ArmResult) -> QueryScore:
         )
 
     aggregate = any if item.any_of else all
-    distractor = any(fold(value) in folded_context for value in item.distractor_values)
+    distractor = any(_word_bounded(fold(value), folded_context) for value in item.distractor_values)
     return QueryScore(
         evidence=evidence_scores,
         strict=aggregate(e.strict for e in evidence_scores),

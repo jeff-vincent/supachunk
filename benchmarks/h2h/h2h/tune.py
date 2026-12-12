@@ -58,6 +58,45 @@ def expand_grid(
     return rng.sample(configs, cap), True
 
 
+def search_plan(
+    defaults: dict[str, Any], grid: dict[str, list[Any]], *, budget: int = MAX_CONFIGS
+) -> list[dict[str, Any]]:
+    """Uniform tuning plan (review fix: identical search procedure and
+    evaluation budget for every arm, instead of exhaustive-for-small-grids
+    vs 7%-sampled-for-large ones).
+
+    Order: (1) the arm's defaults (snapped onto the grid), (2) a
+    one-factor-at-a-time sweep over each grid axis in declared order,
+    (3) seeded random fill from the remaining cross-product — exactly
+    ``min(budget, |cross-product|)`` configurations per arm, deterministic.
+    """
+
+    def key(config: dict[str, Any]) -> str:
+        return json.dumps(config, sort_keys=True, default=str)
+
+    start = dict(defaults)
+    for axis, values in grid.items():
+        if start.get(axis) not in values:
+            start[axis] = values[0]
+    plan: list[dict[str, Any]] = [start]
+    seen = {key(start)}
+    for axis, values in grid.items():  # declared order, not alphabetical
+        for value in values:
+            candidate = {**start, axis: value}
+            if key(candidate) not in seen and len(plan) < budget:
+                plan.append(candidate)
+                seen.add(key(candidate))
+    if len(plan) < budget:
+        full, _ = expand_grid(defaults, grid, cap=10**9)
+        remaining = [c for c in full if key(c) not in seen]
+        rng = random.Random(GRID_SAMPLE_SEED)
+        rng.shuffle(remaining)
+        for candidate in remaining[: budget - len(plan)]:
+            plan.append(candidate)
+            seen.add(key(candidate))
+    return plan
+
+
 @dataclass
 class TuneResult:
     params: dict[str, Any]

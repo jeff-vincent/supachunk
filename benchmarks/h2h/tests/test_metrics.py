@@ -173,6 +173,34 @@ def test_text_match_counts_regardless_of_source_document() -> None:
     assert score.retrieval_miss is False
 
 
+def test_non_adjacent_units_never_join_for_the_straddle_rule() -> None:
+    # Review fix: units from distant regions of one document must not be
+    # concatenated into a fabricated match.
+    evidence = Evidence("doc-a", "limit defaults to 3 attempts for idempotent calls")
+    far_apart = [
+        RetrievedUnit("doc-a", "The retry limit defaults to 3", (100, 129), 0.9),
+        RetrievedUnit("doc-a", "attempts for idempotent calls only.", (5000, 5035), 0.8),
+    ]
+    score = score_query(item(evidence=[evidence]), result("unrelated", retrieved=far_apart))
+    assert score.retrieval_miss is True
+    # Sequence locators: consecutive join, gapped do not.
+    consecutive = [
+        RetrievedUnit("doc-a", "The retry limit defaults to 3", 4, 0.9),
+        RetrievedUnit("doc-a", "attempts for idempotent calls only.", 5, 0.8),
+    ]
+    gapped = [
+        RetrievedUnit("doc-a", "The retry limit defaults to 3", 4, 0.9),
+        RetrievedUnit("doc-a", "attempts for idempotent calls only.", 9, 0.8),
+    ]
+    assert (
+        score_query(item(evidence=[evidence]), result("x", retrieved=consecutive)).retrieval_miss
+        is False
+    )
+    assert (
+        score_query(item(evidence=[evidence]), result("x", retrieved=gapped)).retrieval_miss is True
+    )
+
+
 def test_retrieval_miss_when_evidence_never_retrieved() -> None:
     units = [RetrievedUnit("doc-a", "something unrelated entirely", (0, 20), 0.9)]
     score = score_query(item(), result("also unrelated", retrieved=units))
@@ -191,10 +219,21 @@ def test_any_of_and_multi_evidence_rules() -> None:
     assert any_of.strict is True
 
 
-def test_m6_distractor_exposure() -> None:
+def test_m6_distractor_exposure_is_word_bounded() -> None:
     score = score_query(
         item(distractor_values=["7,200 rpm"], strata=["distractor"]),
         result("The other unit runs at 7,200 rpm. The retry limit defaults to 3 attempts."),
+    )
+    assert score.distractor_exposed is True
+    # Review fix: '30' must not match inside '300'.
+    score = score_query(
+        item(distractor_values=["30"], strata=["distractor"]),
+        result("The reading was 300 units yesterday."),
+    )
+    assert score.distractor_exposed is False
+    score = score_query(
+        item(distractor_values=["30"], strata=["distractor"]),
+        result("The reading was 30 units yesterday."),
     )
     assert score.distractor_exposed is True
 
@@ -203,12 +242,25 @@ def test_m7_page_attribution_and_na() -> None:
     evidence = [Evidence("doc-a", "The retry limit defaults to 3 attempts.", page=4)]
     right = Passage("The retry limit defaults to 3 attempts.", "doc-a", pages=(4,))
     wrong = Passage("The retry limit defaults to 3 attempts.", "doc-a", pages=(9,))
+    wide = Passage("The retry limit defaults to 3 attempts.", "doc-a", pages=(1, 2, 3, 4, 5))
     assert score_query(
         item(evidence=evidence), result("ctx", passages=[right])
-    ).page_attribution == (1, 1)
+    ).page_attribution == (
+        1,
+        1,
+        1,
+    )
     assert score_query(
         item(evidence=evidence), result("ctx", passages=[right, wrong])
-    ).page_attribution == (1, 2)
+    ).page_attribution == (1, 2, 2)
+    # Wide page ranges make attribution cheap: the page total exposes it.
+    assert score_query(
+        item(evidence=evidence), result("ctx", passages=[wide])
+    ).page_attribution == (
+        1,
+        1,
+        5,
+    )
     # Arms without page metadata are N/A, not zero.
     unpaged = Passage("The retry limit defaults to 3 attempts.", "doc-a")
     assert (

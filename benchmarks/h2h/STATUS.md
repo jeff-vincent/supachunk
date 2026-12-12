@@ -1,8 +1,33 @@
 # H2H gate — status (handoff record)
 
-Updated: 2026-12-11 23:00 PT. Branch: `h2h-gate` (all work pushed; CI green
-including the `h2h-harness` job). Read `SPEC.md` + `prep/SPEC_ADDENDUM.md`
-for the contract; this file records exactly where execution stands.
+Updated: 2026-12-12 10:15 PT (r1.1 review fixes applied). Branch: `h2h-gate`
+(all work pushed; CI green including the `h2h-harness` job). Read `SPEC.md`
+(now with the **Amendments r1.1** section) + `prep/SPEC_ADDENDUM.md` for the
+contract; this file records exactly where execution stands.
+
+## r1.1 pre-freeze review — fix status
+
+| Review item | Status |
+|---|---|
+| 1. Prose straddle over-weighting | **Fixed**: C1/C2 prose containment is post-stratified to natural prevalence (straddle 0.098, from the full candidate pools); straddle stratum always reported separately; recorded in SPEC Amendments + protocol.yaml. |
+| 2. Guard doesn't pin code; cmd_test stub | **Fixed**: guard now requires tag==HEAD + clean tree, records the sha, and a completion tag `h2h-ran-<rev>` survives results-dir deletion. `cmd_test` is fully wired (corpora groups incl. FinanceBench budgets per A2, frozen configs, run_flows, doc-clustered bootstrap + McNemar + Holm per competitor, post-stratification) and **dry-run on DEV end-to-end** (`run.py test --dev`). |
+| 3. No RESERVE gold | **Candidates generated** (159: 35+35 prose under the A4 rules excluding used evidence, 89 PDF singles excluding used ids). **Drafting blocked: the API key was rotated** (first call returned 401). Resume: update `~/.config/supachunk-h2h.env`, then re-run the three `gold_draft` commands with `--split reserve` (see git log or shell history; outputs `gold/reserve-*.draft.jsonl`). |
+| 4. Judge setup | **Fixed**: judge default `claude-sonnet-5-5` (newer + stronger than the generator, and cheaper than 4.6); unparseable judge replies retried once then scored incorrect with `judged_by="unparseable"` so the rate is reportable. Cross-vendor audit judge recorded as pending a second provider key. |
+| 5. Unequal tuning effort | **Fixed**: `tune.search_plan` — identical procedure (defaults-anchored one-factor sweep + seeded fill) and identical 24-evaluation budget for every arm. Claims evaluate arm `sc` only (SPEC amendment 2). |
+| Wording: inferior case | **Fixed** in `claim_wording` (CI entirely below the margin). |
+| MDE ignores clustering | **Fixed**: design-effect parameters (cluster size, ICC); C3 straddle underpower expectation recorded in SPEC amendment 6. |
+| INCONCLUSIVE not in spec | **Fixed**: SPEC amendment 3 defines it. |
+| Distractor substring match | **Fixed**: word-bounded ('30' no longer matches '300'). |
+| Page attribution rewards width | **Fixed**: M7 now also returns total pages across scored passages. |
+| Non-adjacent retrieval joins | **Fixed**: contiguous-group rule (span gap ≤8 chars / consecutive seqs). |
+| Judge JSON crash | **Fixed** (see item 4). |
+| E6 native identity for sc | **Fixed**: supachunk's native identity is normalized content + occurrence ordinal (the M6 measurement), not span position; edit positions aligned between item and raw-text views. |
+| Key rotation | **Done by owner** (the 401 confirms it); update the env file to resume drafting. |
+
+Open from the review: cross-vendor audit judge (needs an OpenAI or other
+non-Anthropic key); the "expect C1 to fail / C2 maybe / GO-NARROW at best"
+forecast stands — fairness items 1 and 5 above are what make that outcome
+meaningful either way.
 
 ## Phase map
 

@@ -26,3 +26,14 @@ tuning:
 embeddings:
   primary: MongoDB/voyage-4-nano
   replication: BAAI/bge-base-en-v1.5   # E8; availability verified before use
+
+# r1.1 amendments (see SPEC.md Amendments):
+claim_arm: sc                      # sc+expand / sc-sent are descriptive
+prose_post_stratification:
+  straddle: 0.098                  # natural prevalence from full candidate pools
+  single: 0.902
+judge:
+  generator_model: claude-haiku-5-5
+  judge_model: claude-sonnet-5-5
+  cross_vendor_audit: pending-second-provider-key
+tuning_procedure: defaults-anchored one-factor sweep + seeded fill, 24 evaluations per arm

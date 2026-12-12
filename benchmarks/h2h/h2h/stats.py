@@ -111,10 +111,21 @@ def min_detectable_effect(
     power: float = 0.8,
     seed: int = 7,
     simulations: int = 2_000,
+    cluster_size: float = 1.0,
+    icc: float = 0.0,
 ) -> float:
     """Smallest containment difference (in points, 0-100) an exact McNemar
     detects with the given power, by simulation. Printed before the TEST run
-    so the sample's limits are on record (SPEC section 6)."""
+    so the sample's limits are on record (SPEC section 6).
+
+    Queries cluster within documents, which the plain simulation ignored
+    (review fix): ``cluster_size`` (mean queries per document) and ``icc``
+    (intra-document correlation) shrink the effective sample by the standard
+    design effect ``1 + (m - 1) * icc``. With the defaults the estimate is
+    the optimistic unclustered one; pass the real values for pre-run prints.
+    """
+    design_effect = 1.0 + (cluster_size - 1.0) * icc
+    n_effective = max(2, int(round(n_queries / design_effect)))
     rng = np.random.default_rng(seed)
     stats_mod = bench_module("stats")
     for delta_points in range(1, 51):
@@ -126,7 +137,7 @@ def min_detectable_effect(
         hits = 0
         outcomes = rng.choice(
             [1, -1, 0],
-            size=(simulations, n_queries),
+            size=(simulations, n_effective),
             p=[p_win, p_loss, 1 - p_win - p_loss],
         )
         for row in outcomes:
@@ -140,12 +151,15 @@ def min_detectable_effect(
 
 
 def claim_wording(ci: BootstrapCI, holm_p: float, *, alpha: float, ni_margin: float) -> str:
-    """The only wording the report may use for a comparison (SPEC section 6):
-    'superior' needs a Holm-adjusted p below alpha AND a CI lower bound above
-    zero; 'non-inferior' needs the CI lower bound above -margin; anything
-    else is 'inconclusive'."""
+    """The only wording the report may use for a comparison (SPEC section 6,
+    amended): 'superior' needs a Holm-adjusted p below alpha AND a CI lower
+    bound above zero; 'non-inferior' needs the CI lower bound above -margin;
+    'inferior' means the whole CI sits below -margin — a clear loss is named,
+    not hidden (review fix); anything else is 'inconclusive'."""
     if holm_p < alpha and ci.lo > 0:
         return "superior"
     if ci.lo > -ni_margin:
         return f"non-inferior ({ni_margin:g} pp)"
+    if ci.hi < -ni_margin:
+        return "inferior"
     return "inconclusive"

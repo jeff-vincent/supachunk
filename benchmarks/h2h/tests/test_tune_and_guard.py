@@ -13,7 +13,15 @@ from test_gold import valid_item  # crafted reviewed gold item
 import h2h.run as run_module
 from h2h.gold import save_gold, seal_gold
 from h2h.run import GuardError, check_test_guard
-from h2h.tune import TuneResult, expand_grid, freeze, load_arm_config, select_best, verify_frozen
+from h2h.tune import (
+    TuneResult,
+    expand_grid,
+    freeze,
+    load_arm_config,
+    search_plan,
+    select_best,
+    verify_frozen,
+)
 
 # --- grid expansion ---
 
@@ -106,6 +114,45 @@ def test_guard_refuses_missing_tag(sealed_setup: dict[str, Any]) -> None:
         check_test_guard("r1")
 
 
+def test_guard_refuses_tag_not_at_head(sealed_setup: dict[str, Any]) -> None:
+    repo = sealed_setup["repo"]
+    tag(repo, "h2h-prereg-r1")
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.email=t@t",
+            "-c",
+            "user.name=t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "post-tag",
+        ],
+        cwd=repo,
+        check=True,
+    )
+    with pytest.raises(GuardError, match="exactly the tagged code"):
+        check_test_guard("r1")
+
+
+def test_guard_refuses_dirty_tree(sealed_setup: dict[str, Any]) -> None:
+    repo = sealed_setup["repo"]
+    tag(repo, "h2h-prereg-r1")
+    (repo / "untracked.txt").write_text("dirty")
+    with pytest.raises(GuardError, match="not clean"):
+        check_test_guard("r1")
+
+
+def test_guard_refuses_completion_tag(sealed_setup: dict[str, Any]) -> None:
+    repo = sealed_setup["repo"]
+    tag(repo, "h2h-prereg-r1")
+    tag(repo, "h2h-ran-r1")  # deleting the results dir must not re-arm the run
+    with pytest.raises(GuardError, match="completion tag"):
+        check_test_guard("r1")
+
+
 def test_guard_refuses_gold_hash_mismatch(sealed_setup: dict[str, Any]) -> None:
     tag(sealed_setup["repo"], "h2h-prereg-r1")
     gold = sealed_setup["h2h"] / "gold" / "test-prose-a.jsonl"
@@ -133,7 +180,31 @@ def test_guard_refuses_second_run_for_same_revision(sealed_setup: dict[str, Any]
 
 def test_guard_passes_when_sealed_tagged_and_fresh(sealed_setup: dict[str, Any]) -> None:
     tag(sealed_setup["repo"], "h2h-prereg-r1")
-    check_test_guard("r1")  # no exception
+    head = check_test_guard("r1")  # no exception; returns the pinned sha
+    assert len(head) == 40
     # ...and a later revision needs its own tag.
     with pytest.raises(GuardError, match="h2h-prereg-r2"):
         check_test_guard("r2")
+
+
+def test_search_plan_uniform_budget_and_determinism() -> None:
+    # Review fix: identical procedure and budget for every arm.
+    for yaml_path in (Path(__file__).parents[1] / "configs" / "arms").glob("*.yaml"):
+        config = load_arm_config(yaml_path.stem)
+        grid = config.get("grid", {})
+        full, _ = expand_grid(config.get("defaults", {}), grid, cap=10**9)
+        plan = search_plan(config.get("defaults", {}), grid, budget=24)
+        assert len(plan) == min(24, len(full)), yaml_path.name
+        assert plan == search_plan(config.get("defaults", {}), grid, budget=24)  # deterministic
+        # No duplicates; every planned config is from the declared grid.
+        keys = [json.dumps(c, sort_keys=True, default=str) for c in plan]
+        assert len(set(keys)) == len(keys), yaml_path.name
+
+
+def test_search_plan_sweeps_defaults_first() -> None:
+    plan = search_plan({"k": 5, "x": 1}, {"k": [3, 5, 8], "y": [0, 1]}, budget=24)
+    assert plan[0] == {"k": 5, "x": 1, "y": 0}  # defaults snapped onto the grid
+    # The one-factor sweep covers every axis value around the start point.
+    assert {"k": 3, "x": 1, "y": 0} in plan and {"k": 8, "x": 1, "y": 0} in plan
+    assert {"k": 5, "x": 1, "y": 1} in plan
+    assert len(plan) == 6  # the full 3x2 cross-product fits the budget
