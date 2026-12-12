@@ -11,7 +11,7 @@ contract; this file records exactly where execution stands.
 |---|---|
 | 1. Prose straddle over-weighting | **Fixed**: C1/C2 prose containment is post-stratified to natural prevalence (straddle 0.098, from the full candidate pools); straddle stratum always reported separately; recorded in SPEC Amendments + protocol.yaml. |
 | 2. Guard doesn't pin code; cmd_test stub | **Fixed**: guard now requires tag==HEAD + clean tree, records the sha, and a completion tag `h2h-ran-<rev>` survives results-dir deletion. `cmd_test` is fully wired (corpora groups incl. FinanceBench budgets per A2, frozen configs, run_flows, doc-clustered bootstrap + McNemar + Holm per competitor, post-stratification) and **dry-run on DEV end-to-end** (`run.py test --dev`). |
-| 3. No RESERVE gold | **Candidates generated** (159: 35+35 prose under the A4 rules excluding used evidence, 89 PDF singles excluding used ids). **Drafting blocked: the API key was rotated** (first call returned 401). Resume: update `~/.config/supachunk-h2h.env`, then re-run the three `gold_draft` commands with `--split reserve` (see git log or shell history; outputs `gold/reserve-*.draft.jsonl`). |
+| 3. No RESERVE gold | **Done**: 155 reserve drafts (35+35 prose, 85 PDF singles; `split=reserve`), fully disjoint from TEST by evidence text and id, in `gold/reserve-*.draft.jsonl`. Sealed together with TEST gold at P3; reviewed only if revision r2 happens. |
 | 4. Judge setup | **Fixed**: judge default `claude-sonnet-5-5` (newer + stronger than the generator, and cheaper than 4.6); unparseable judge replies retried once then scored incorrect with `judged_by="unparseable"` so the rate is reportable. Cross-vendor audit judge recorded as pending a second provider key. |
 | 5. Unequal tuning effort | **Fixed**: `tune.search_plan` — identical procedure (defaults-anchored one-factor sweep + seeded fill) and identical 24-evaluation budget for every arm. Claims evaluate arm `sc` only (SPEC amendment 2). |
 | Wording: inferior case | **Fixed** in `claim_wording` (CI entirely below the margin). |
@@ -22,7 +22,7 @@ contract; this file records exactly where execution stands.
 | Non-adjacent retrieval joins | **Fixed**: contiguous-group rule (span gap ≤8 chars / consecutive seqs). |
 | Judge JSON crash | **Fixed** (see item 4). |
 | E6 native identity for sc | **Fixed**: supachunk's native identity is normalized content + occurrence ordinal (the M6 measurement), not span position; edit positions aligned between item and raw-text views. |
-| Key rotation | **Done by owner** (the 401 confirms it); update the env file to resume drafting. |
+| Key rotation | **Done**; new key verified and drafting resumed 2026-12-12. |
 
 Open from the review: cross-vendor audit judge (needs an OpenAI or other
 non-Anthropic key); the "expect C1 to fail / C2 maybe / GO-NARROW at best"
