@@ -147,10 +147,15 @@ def dry_run(repo: Path, *, max_docs: int | None = None) -> dict[str, Any]:
     present_set = set(present)
 
     pages_by_parser: dict[str, dict[str, list[str]]] = {"pypdf": {}, "pymupdf": {}}
+    unreadable: dict[str, list[str]] = {"pypdf": [], "pymupdf": []}
     for name in present:
         path = pdf_dir / f"{name}.pdf"
-        pages_by_parser["pypdf"][name] = pypdf_pages(path)
-        pages_by_parser["pymupdf"][name] = _pymupdf_pages(path)
+        for parser, extract in (("pypdf", pypdf_pages), ("pymupdf", _pymupdf_pages)):
+            try:
+                pages_by_parser[parser][name] = extract(path)
+            except Exception as exc:  # a parser that cannot read a filing is a result
+                unreadable[parser].append(f"{name}: {type(exc).__name__}: {exc}")
+                pages_by_parser[parser][name] = []
 
     totals = 0
     strict: Counter[str] = Counter()
@@ -179,6 +184,7 @@ def dry_run(repo: Path, *, max_docs: int | None = None) -> dict[str, Any]:
         "pdfs_present": len(present),
         "evidence_items_scored": totals,
         "evidence_pages_out_of_range": out_of_range,
+        "unreadable_docs": unreadable,
         "strict_containment_share": {
             parser: (strict[parser] / totals if totals else 0.0) for parser in pages_by_parser
         },

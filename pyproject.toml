@@ -74,6 +74,7 @@ h2h = [
   "pyyaml==6.0.4",
   "tiktoken==0.14.0",
   "pypdf==7.3.1",
+  "cryptography==51.0.1",
   "pymupdf==2.2",
   "llama-index-core==0.14.26",
   "langchain-classic==1.1.0",

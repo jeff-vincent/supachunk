@@ -26,6 +26,10 @@ H2H_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = H2H_ROOT.parent.parent
 TIKTOKEN_CACHE = H2H_ROOT / ".tiktoken_cache"
 
+# Allow running as a plain script (python benchmarks/h2h/h2h/run.py ...).
+if str(H2H_ROOT) not in sys.path:
+    sys.path.insert(0, str(H2H_ROOT))
+
 
 def pinned_packages() -> dict[str, str]:
     """The exact pins of the ``h2h`` dependency group in pyproject.toml."""

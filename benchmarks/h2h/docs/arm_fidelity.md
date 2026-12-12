@@ -18,6 +18,14 @@ already proven in its own benchmark runs (`langchain-core==1.9.3`,
 re-verified locally at T0. The M6.2 PDF gate ran with `pypdf==7.3.1`, so the
 naive PDF arm's input matches the earlier results.
 
+T2 validation on the real FinanceBench data (84/84 PDFs, 189 evidence items,
+0 pages out of range — zero-indexing confirmed): strict-folded evidence
+reproducibility pymupdf 65.1% (prep audit: 65.1%) and soft@0.8 96.3%/97.4%
+(prep: 96.3%/97.4%) match the prep audit exactly; pypdf strict is 55.0% vs
+the prep's 53.4%, attributable to the pypdf 7.3.1 vs 6.17.0 difference.
+`cryptography==51.0.1` is pinned because several SEC filings are
+AES-encrypted (empty password) and pypdf needs it to decrypt them.
+
 ## naive — LangChain `RecursiveCharacterTextSplitter`
 
 - Package: `langchain-text-splitters==1.2.0`; import `langchain_text_splitters`.
