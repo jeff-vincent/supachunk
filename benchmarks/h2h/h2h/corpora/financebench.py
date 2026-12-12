@@ -19,19 +19,16 @@ of gold evidence found in each parser's text for its evidence page.
 from __future__ import annotations
 
 import json
-import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from h2h.corpora import bench_module
+from h2h.metrics import SOFT_COVERAGE_THRESHOLD, soft_coverage
 
 QUESTIONS_FILE = "data/financebench_open_source.jsonl"
 PDF_DIR = "pdfs"
-SOFT_COVERAGE_THRESHOLD = 0.8
-
-_ALNUM = re.compile(r"[0-9A-Za-z]+")
 
 
 @dataclass(frozen=True)
@@ -102,23 +99,6 @@ def to_gold(questions: list[FinanceBenchQuestion]) -> list[dict[str, Any]]:
         }
         for q in questions
     ]
-
-
-def alnum_tokens(text: str) -> list[str]:
-    return [t.lower() for t in _ALNUM.findall(text)]
-
-
-def soft_coverage(evidence_text: str, context_text: str) -> float:
-    """Share of the evidence's alphanumeric tokens present in the context (M2 basis).
-
-    Multiset containment: repeated evidence tokens need matching multiplicity.
-    """
-    needed = Counter(alnum_tokens(evidence_text))
-    if not needed:
-        return 1.0
-    have = Counter(alnum_tokens(context_text))
-    missing = sum((needed - have).values())
-    return 1.0 - missing / sum(needed.values())
 
 
 def _pymupdf_pages(path: Path) -> list[str]:
