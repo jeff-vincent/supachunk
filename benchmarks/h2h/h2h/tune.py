@@ -15,7 +15,7 @@ import itertools
 import json
 import random
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -135,6 +135,64 @@ def evaluate_config(
 def select_best(results: Sequence[TuneResult]) -> TuneResult:
     """Objective: mean containment at the primary budget; tie -> fewer tokens."""
     return max(results, key=lambda r: (r.containment, -r.mean_tokens))
+
+
+def tune_arm(
+    arm_id: str,
+    corpora: Sequence[PreparedCorpus],
+    gold_by_corpus: dict[str, list[GoldItem]],
+    embedder: Embedder,
+    *,
+    budget_tokens: int = 800,
+    eval_budget: int = MAX_CONFIGS,
+) -> dict[str, Any]:
+    """Run the uniform search plan for one arm and record the best-so-far
+    trajectory against evaluation count (review r1.2 item 5: coverage is not
+    uniform even when procedure and budget are — the sc grid is 324 wide and
+    li-automerge's is 24 — so a still-rising curve at the budget boundary must
+    be visible in the tuning report, not hidden behind a single winner)."""
+    from h2h.arms import make_arm
+
+    config = load_arm_config(arm_id)
+    plan = search_plan(config.get("defaults", {}), config.get("grid", {}), budget=eval_budget)
+    results: list[TuneResult] = []
+    trajectory: list[dict[str, float]] = []
+    best: TuneResult | None = None
+    for evaluations, params in enumerate(plan, start=1):
+        result = evaluate_config(
+            make_arm(arm_id), corpora, gold_by_corpus, embedder, params, budget_tokens=budget_tokens
+        )
+        results.append(result)
+        if best is None or (result.containment, -result.mean_tokens) > (
+            best.containment,
+            -best.mean_tokens,
+        ):
+            best = result
+        trajectory.append({"evaluations": evaluations, "best_containment": best.containment})
+    assert best is not None
+    grid_size = len(expand_grid(config.get("defaults", {}), config.get("grid", {}), cap=10**9)[0])
+    return {
+        "arm": arm_id,
+        "best": {
+            "params": best.params,
+            "containment": best.containment,
+            "mean_tokens": best.mean_tokens,
+        },
+        "evaluations": len(plan),
+        "grid_size": grid_size,
+        "coverage": len(plan) / grid_size,
+        "trajectory": trajectory,
+        "still_rising": _still_rising(trajectory),
+    }
+
+
+def _still_rising(trajectory: Sequence[Mapping[str, float]]) -> bool:
+    """True when the best-so-far improved in the final quarter of the budget —
+    the search may not have converged and the report must say so."""
+    if len(trajectory) < 4:
+        return False
+    cutoff = len(trajectory) - max(1, len(trajectory) // 4)
+    return trajectory[-1]["best_containment"] > trajectory[cutoff - 1]["best_containment"]
 
 
 def freeze(selected: dict[str, dict[str, Any]], path: Path = FROZEN_PATH) -> str:

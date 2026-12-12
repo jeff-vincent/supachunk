@@ -66,6 +66,9 @@ class ClaimInputs:
     # C5 answer quality at 800.
     c5_accuracy: Comparison | None = None
     c5_tokens_per_correct_lower: bool | None = None
+    # Pre-registered audit gates (amendment r1.2): human kappa >= 0.7 AND
+    # cross-vendor kappa >= 0.7, else C5 cannot hold regardless of accuracy.
+    c5_audit_ok: bool | None = None
 
     # Domination rule: per competitor, at BOTH budgets — higher containment
     # AND fewer tokens, each Holm p < alpha.
@@ -132,12 +135,17 @@ def evaluate_claims(inputs: ClaimInputs) -> dict[str, ClaimResult]:
     if inputs.c5_accuracy is None or inputs.c5_tokens_per_correct_lower is None:
         results["C5"] = ClaimResult("C5", None, "not evaluated")
     else:
-        holds = inputs.c5_accuracy.non_inferior(m) and inputs.c5_tokens_per_correct_lower
+        audit_ok = inputs.c5_audit_ok is True
+        holds = (
+            inputs.c5_accuracy.non_inferior(m) and inputs.c5_tokens_per_correct_lower and audit_ok
+        )
+        audit_note = {True: "passed", False: "FAILED", None: "missing"}[inputs.c5_audit_ok]
         results["C5"] = ClaimResult(
             "C5",
             holds,
             f"accuracy {inputs.c5_accuracy.wording(alpha=a, ni_margin=m)}; "
-            f"tokens-per-correct lower: {inputs.c5_tokens_per_correct_lower}",
+            f"tokens-per-correct lower: {inputs.c5_tokens_per_correct_lower}; "
+            f"judge audit gates (human and cross-vendor kappa >= 0.7): {audit_note}",
         )
     return results
 

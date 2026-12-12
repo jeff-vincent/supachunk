@@ -10,7 +10,7 @@ resampling understates variance.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,6 +25,8 @@ __all__ = [
     "mcnemar_exact",
     "min_detectable_effect",
     "paired_bootstrap",
+    "stratum_weights_per_query",
+    "weighted_paired_bootstrap",
 ]
 
 
@@ -40,6 +42,7 @@ class BootstrapCI:
     lo: float
     hi: float
     resamples: int
+    p_two_sided: float | None = None  # bootstrap p for diff != 0 (weighted path)
 
     @property
     def width(self) -> float:
@@ -74,7 +77,74 @@ def paired_bootstrap(
         idx = np.concatenate([by_doc[doc] for doc in chosen])
         samples[i] = stat(arr_a[idx], arr_b[idx])
     lo, hi = np.percentile(samples, [2.5, 97.5])
-    return BootstrapCI(point=point, lo=float(lo), hi=float(hi), resamples=resamples)
+    return BootstrapCI(
+        point=point, lo=float(lo), hi=float(hi), resamples=resamples, p_two_sided=_boot_p(samples)
+    )
+
+
+def _boot_p(samples: np.ndarray) -> float:
+    """Two-sided percentile-bootstrap p for 'difference is zero'."""
+    n = len(samples)
+    below = float(np.mean(samples <= 0))
+    above = float(np.mean(samples >= 0))
+    return float(min(1.0, max(2 * min(below, above), 1.0 / n)))
+
+
+def stratum_weights_per_query(strata: Sequence[str], *, weights: Mapping[str, float]) -> np.ndarray:
+    """Per-query weights that post-stratify a sample to target prevalences:
+    each query in stratum s gets ``weights[s] / count(s)``, so every stratum
+    contributes its target share regardless of sampling rates."""
+    counts: dict[str, int] = {}
+    for stratum in strata:
+        counts[stratum] = counts.get(stratum, 0) + 1
+    missing = set(weights) - set(counts)
+    if missing:
+        raise ValueError(f"no queries in strata {sorted(missing)}: cannot post-stratify")
+    return np.asarray([weights[s] / counts[s] for s in strata], dtype=float)
+
+
+def weighted_paired_bootstrap(
+    a: Sequence[float],
+    b: Sequence[float],
+    doc_ids: Sequence[str],
+    query_weights: Sequence[float],
+    *,
+    resamples: int = 10_000,
+    seed: int = 7,
+) -> BootstrapCI:
+    """Post-stratified paired difference with document-clustered resampling
+    (review r1.2 item 2: the estimand and its inference must match — CIs and
+    p-values on the straddle-enriched sample would test the estimand the
+    amendment rejected). Weights ride with their queries through resampling;
+    each resample re-normalizes, so the statistic stays a weighted mean."""
+    if not (len(a) == len(b) == len(doc_ids) == len(query_weights)):
+        raise ValueError("a, b, doc_ids and query_weights must align per query")
+    arr_a = np.asarray(a, dtype=float)
+    arr_b = np.asarray(b, dtype=float)
+    w = np.asarray(query_weights, dtype=float)
+
+    def stat(idx: np.ndarray) -> float:
+        ws = w[idx]
+        total = ws.sum()
+        if total == 0:
+            return 0.0
+        return float((ws * (arr_a[idx] - arr_b[idx])).sum() / total)
+
+    unique_docs = sorted(set(doc_ids))
+    by_doc = {doc: np.flatnonzero(np.asarray(doc_ids, dtype=object) == doc) for doc in unique_docs}
+    rng = np.random.default_rng(seed)
+    all_idx = np.arange(len(arr_a))
+    point = stat(all_idx)
+    samples = np.empty(resamples, dtype=float)
+    doc_array = np.array(unique_docs, dtype=object)
+    for i in range(resamples):
+        chosen = rng.choice(doc_array, size=len(unique_docs), replace=True)
+        idx = np.concatenate([by_doc[doc] for doc in chosen])
+        samples[i] = stat(idx)
+    lo, hi = np.percentile(samples, [2.5, 97.5])
+    return BootstrapCI(
+        point=point, lo=float(lo), hi=float(hi), resamples=resamples, p_two_sided=_boot_p(samples)
+    )
 
 
 def holm(pvalues: dict[str, float]) -> dict[str, float]:

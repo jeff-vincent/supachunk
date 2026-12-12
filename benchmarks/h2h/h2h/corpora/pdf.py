@@ -9,6 +9,7 @@ furniture and all.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from h2h.corpora import PreparedCorpusData, PreparedDoc, bench_module
@@ -36,9 +37,23 @@ def load_pdf_doc(doc_id: str, path: Path) -> PreparedDoc:
     )
 
 
-def load_pdf_corpus(corpus_id: str, pdf_dir: Path) -> PreparedCorpusData:
-    """Load every PDF in ``pdf_dir``; doc_id = filename stem."""
+def load_pdf_corpus(
+    corpus_id: str, pdf_dir: Path, *, doc_ids: Sequence[str] | None = None
+) -> PreparedCorpusData:
+    """Load PDFs in ``pdf_dir``; doc_id = filename stem.
+
+    ``doc_ids`` restricts the index to exactly those documents — required for
+    the FinanceBench public set, whose directory also holds the unreferenced
+    filings used for the in-house corpus (review r1.2 item 4: loading the
+    whole directory would contaminate the public index with in-house docs).
+    """
     pdfs = sorted(pdf_dir.glob("*.pdf"))
+    if doc_ids is not None:
+        wanted = set(doc_ids)
+        pdfs = [p for p in pdfs if p.stem in wanted]
+        missing = wanted - {p.stem for p in pdfs}
+        if missing:
+            raise FileNotFoundError(f"missing PDFs in {pdf_dir}: {sorted(missing)[:5]}...")
     if not pdfs:
         raise FileNotFoundError(f"no PDFs in {pdf_dir}")
     docs = tuple(load_pdf_doc(path.stem, path) for path in pdfs)

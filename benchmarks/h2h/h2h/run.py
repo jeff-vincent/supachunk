@@ -166,6 +166,11 @@ def check_test_guard(revision: str) -> str:
             f"{results_dir} already exists: one TEST run per revision; a bug fix "
             "starts the next revision with a new tag and the RESERVE split"
         )
+    from h2h.inputs import verify_inputs
+
+    problems = verify_inputs()
+    if problems:
+        raise GuardError("TEST-input manifest check failed: " + "; ".join(problems))
     return head
 
 
@@ -205,15 +210,56 @@ def _test_groups() -> list[Any]:
     )
     fb_questions = load_questions(data / "financebench")
     fb_gold = [GoldItem.from_json(g) for g in to_gold(fb_questions)]
+    from h2h.corpora.financebench import referenced_pdfs
+
     groups.append(
         CorpusGroup(
-            corpora=[load_pdf_corpus("test-pdf-public", data / "financebench" / "pdfs")],
+            corpora=[
+                load_pdf_corpus(
+                    "test-pdf-public",
+                    data / "financebench" / "pdfs",
+                    # Only the 84 referenced filings: the directory also holds
+                    # the unreferenced in-house source docs (review item 4).
+                    doc_ids=referenced_pdfs(fb_questions),
+                )
+            ],
             gold=fb_gold,
             budgets=[800, 1600, 3200],  # A2: tight budgets cannot hold the evidence
             label="test-pdf-public",
         )
     )
     return groups
+
+
+def _claims_and_report(out: Path, revision: str) -> str:
+    """Assemble ClaimInputs from the run's records, evaluate C1-C5, decide the
+    verdict and write the report — one mechanical pass (review r1.2 item 1)."""
+    from h2h.claims import assemble_claims
+    from h2h.report import decide_verdict, evaluate_claims, render_report
+    from h2h.test_run import _load_records
+
+    def records_for(labels: list[str]) -> list[Any]:
+        rows: list[Any] = []
+        for label in labels:
+            path = out / label / "records.jsonl"
+            if path.exists():
+                rows.extend(_load_records(path))
+        return rows
+
+    prose = records_for(["test-prose-a", "test-prose-b", "dev-fastapi"])
+    pdf = records_for(["test-pdf-inhouse"])
+    judge_path = out / "judge_results.json"
+    judge_results = json.loads(judge_path.read_text()) if judge_path.exists() else None
+    inputs, detail = assemble_claims(prose, pdf, judge_results=judge_results)
+    claims = evaluate_claims(inputs)
+    verdict = decide_verdict(claims, inputs)
+    sections = [
+        ("Claim detail", json.dumps(detail.tables, indent=2, default=str)),
+        ("Notes", "\n".join(f"- {n}" for n in detail.notes) or "(none)"),
+    ]
+    report = render_report(revision=revision, claims=claims, verdict=verdict, sections=sections)
+    (out / f"REPORT_{revision}.md").write_text(report, encoding="utf-8")
+    return verdict
 
 
 def cmd_test(revision: str, dev: bool) -> int:
@@ -233,14 +279,16 @@ def cmd_test(revision: str, dev: bool) -> int:
         out = H2H_ROOT / "results" / "test_dev_dryrun"
         results = run_groups(groups, embedder, arm_params, out)
         print(json.dumps(results["groups"]["dev-fastapi"]["comparisons@800"], indent=2))
-        print(f"dev dry run through the TEST path -> {out}")
+        verdict = _claims_and_report(out, "dev-dryrun")
+        print(f"dev dry run through the TEST path -> {out} (verdict wiring: {verdict})")
         return 0
 
     head = check_test_guard(revision)
     frozen = json.loads((H2H_ROOT / "configs" / "frozen_configs.json").read_text())
     arm_params = frozen["configs"]
     out = H2H_ROOT / "results" / f"test_{revision}"
-    results = run_groups(_test_groups(), embedder, arm_params, out)
+    run_groups(_test_groups(), embedder, arm_params, out)
+    verdict = _claims_and_report(out, revision)
     (out / "RUN.json").write_text(
         json.dumps(
             {"revision": revision, "git_sha": head, "frozen_sha": frozen["sha256"]}, indent=2
@@ -250,7 +298,8 @@ def cmd_test(revision: str, dev: bool) -> int:
     )
     subprocess.run(["git", "tag", f"h2h-ran-{revision}"], cwd=REPO_ROOT, check=True)
     print(
-        f"TEST run {revision} complete at {head[:12]} -> {out}; completion tag h2h-ran-{revision}"
+        f"TEST run {revision} complete at {head[:12]} -> {out} "
+        f"(verdict {verdict}; completion tag h2h-ran-{revision})"
     )
     return 0
 
@@ -362,6 +411,10 @@ def main(argv: list[str] | None = None) -> int:
     dry.add_argument("--docs", type=int, default=8)
     dry.add_argument("--queries", type=int, default=10)
     dry.add_argument("--budgets", type=int, nargs="+", default=[240, 800])
+    sub.add_parser(
+        "freeze-inputs",
+        help="hash every gitignored TEST input into configs/inputs_manifest.json (P3)",
+    )
     args = parser.parse_args(argv)
     if args.command == "env":
         return cmd_env()
@@ -373,6 +426,12 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_test(args.revision, args.dev)
     if args.command == "dev-dry-run":
         return cmd_dev_dry_run(args.docs, args.queries, args.budgets)
+    if args.command == "freeze-inputs":
+        from h2h.inputs import freeze_inputs
+
+        path = freeze_inputs()
+        print(f"wrote {path} — commit it before tagging")
+        return 0
     raise AssertionError(args.command)
 
 

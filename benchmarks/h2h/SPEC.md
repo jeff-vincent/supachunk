@@ -370,3 +370,46 @@ What this gate can conclude: whether supachunk's token savings and provenance co
    anticipated outcome there.
 7. **RESERVE split.** Drafted and sealed alongside TEST gold (>= 80 items,
    disjoint candidates), reserved for revision r2.
+
+## Amendments (r1.2, 2026-12-12 — second review round; recorded before any TEST data)
+
+8. **Verdict wiring (review item 1, blocking).** `h2h/claims.py` assembles
+   `ClaimInputs` from the run's per-query records — C1 (weighted containment
+   vs the best competitor + token ratio), C2 (weighted budget-curve areas vs
+   best and median competitor, doc-clustered bootstrap), C3 (PDF overall +
+   straddle stratum vs docling-hybrid), C4 (paired page-attribution rates,
+   non-Docling N/A-or-below check), C5 (judge results when present), and the
+   domination rule at both prose budgets. `cmd_test` runs records -> claims ->
+   verdict -> `REPORT_<rev>.md` in one mechanical pass; the same path runs in
+   the DEV dry run and against synthetic fixtures in tests. Nothing is
+   written after the tag.
+9. **Weighted inference (review item 2).** The post-stratified estimand now
+   carries through to inference: C1/C2 and the domination rule use a weighted
+   paired bootstrap (documents resampled, per-query stratum weights, p from
+   the bootstrap distribution, Holm across the competitor family).
+   Unweighted McNemars remain descriptive. Caveat made explicit: "natural
+   prevalence" is prevalence among prep-filtered candidate sentences, not
+   among real user questions.
+10. **Input pinning (review item 3).** `run.py freeze-inputs` (P3) hashes
+    every gitignored TEST input — normalized prose corpora, in-house page
+    texts, the 22 selected PDFs, the FinanceBench questions file and the 84
+    referenced filings — into the committed `configs/inputs_manifest.json`;
+    the P4 guard verifies every hash and refuses unfrozen extras. Docling
+    caches are excluded as derived from pinned sources and pinned parser
+    versions.
+11. **Public-index contamination (review item 4).** The test-pdf-public
+    corpus loads exactly the 84 referenced filings by doc id; the directory
+    also holds the 50 unreferenced in-house source filings, which must never
+    enter the public index.
+12. **Tuning coverage visibility (review item 5).** `tune_arm` records the
+    best-so-far trajectory against evaluation count, grid size, coverage and
+    a `still_rising` flag (improvement in the final quarter of the budget),
+    all reported per arm — a 24/324 sc search that is still climbing is
+    visible, not hidden behind a single winner.
+13. **RESERVE straddles (review item 6).** 36 cross-page straddle drafts
+    added to the RESERVE split (disjoint ids), so revision r2 can retest
+    C3's straddle claim.
+14. **C5 audit gates (review item 7).** Pre-registered: C5 cannot hold unless
+    the human-audit kappa >= 0.7 AND the cross-vendor-judge kappa >= 0.7 on
+    the 100-pair audit sample; a failed or missing gate is named in the
+    claim wording.

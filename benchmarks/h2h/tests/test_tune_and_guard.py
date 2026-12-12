@@ -102,6 +102,11 @@ def sealed_setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, A
     freeze({"sc": {"k": 5}}, h2h_root / "configs" / "frozen_configs.json")
     monkeypatch.setattr(run_module, "REPO_ROOT", repo)
     monkeypatch.setattr(run_module, "H2H_ROOT", h2h_root)
+    # The input manifest has its own tests; the guard wiring is tested via
+    # test_guard_refuses_bad_input_manifest below.
+    import h2h.inputs as inputs_module
+
+    monkeypatch.setattr(inputs_module, "verify_inputs", lambda: [])
     return {"repo": repo, "h2h": h2h_root}
 
 
@@ -175,6 +180,17 @@ def test_guard_refuses_second_run_for_same_revision(sealed_setup: dict[str, Any]
     tag(sealed_setup["repo"], "h2h-prereg-r1")
     (sealed_setup["h2h"] / "results" / "test_r1").mkdir()
     with pytest.raises(GuardError, match="one TEST run per revision"):
+        check_test_guard("r1")
+
+
+def test_guard_refuses_bad_input_manifest(
+    sealed_setup: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import h2h.inputs as inputs_module
+
+    tag(sealed_setup["repo"], "h2h-prereg-r1")
+    monkeypatch.setattr(inputs_module, "verify_inputs", lambda: ["x: hash mismatch"])
+    with pytest.raises(GuardError, match="input manifest"):
         check_test_guard("r1")
 
 

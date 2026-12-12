@@ -29,6 +29,18 @@ owner's OpenAI key (2026-12-12). The "expect C1 to fail / C2 maybe / GO-NARROW a
 forecast stands — fairness items 1 and 5 above are what make that outcome
 meaningful either way.
 
+## r1.2 second review round — fix status (all closed 2026-12-12)
+
+| Review item | Status |
+|---|---|
+| 1. Verdict not wired (blocking) | **Fixed**: `h2h/claims.py` assembles ClaimInputs (C1 weighted containment + token ratio, C2 weighted curve areas vs best/median, C3 PDF overall + straddle, C4 paired attribution + N/A check, C5 from judge results, domination at both budgets); `cmd_test` runs records -> claims -> verdict -> `REPORT_<rev>.md` in one pass; exercised on DEV (`test --dev`) and on synthetic fixtures covering evaluated claims and all verdicts. |
+| 2. Estimand not in inference | **Fixed**: `weighted_paired_bootstrap` (doc-clustered, per-query stratum weights, bootstrap p, Holm across competitors) carries the post-stratified estimand through C1/C2/domination; caveat recorded that natural prevalence = prevalence among prep-filtered candidates. |
+| 3. TEST inputs unpinned | **Fixed**: `run.py freeze-inputs` hashes every gitignored input (normalized prose, page texts, 22 selected PDFs, FinanceBench questions + exactly the 84 referenced filings) into committed `configs/inputs_manifest.json`; the guard verifies hashes and refuses unfrozen extras. Run it at P3 and commit before tagging. |
+| 4. Public-index contamination | **Fixed**: `load_pdf_corpus(doc_ids=...)` restricts test-pdf-public to the 84 referenced filings (the directory also holds the 50 in-house source docs). |
+| 5. Coverage visibility | **Fixed**: `tune_arm` reports best-so-far trajectory, grid size, coverage, and a `still_rising` flag per arm. |
+| 6. RESERVE straddles | **Fixed**: 36 cross-page straddle reserve drafts (disjoint ids) via the new `cross_page_candidates` extractor — C3 is retestable at r2. |
+| 7. Cross-vendor rule | **Fixed** (amendment 14): C5 cannot hold unless human kappa >= 0.7 AND cross-vendor kappa >= 0.7; gate state is named in the claim wording. |
+
 ## Phase map
 
 | Phase | State |

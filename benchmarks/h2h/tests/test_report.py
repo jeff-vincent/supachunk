@@ -38,6 +38,7 @@ def inputs(**overrides: object) -> ClaimInputs:
         c4_non_docling_below_or_na=True,
         c5_accuracy=NON_INFERIOR,
         c5_tokens_per_correct_lower=True,
+        c5_audit_ok=True,
     )
     for key, value in overrides.items():
         setattr(base, key, value)
@@ -62,6 +63,17 @@ def test_go_narrow_when_c5_fails() -> None:
     data = inputs(c5_tokens_per_correct_lower=False)
     claims = evaluate_claims(data)
     assert decide_verdict(claims, data) == "GO-NARROW"
+
+
+def test_c5_audit_gate_blocks_the_claim() -> None:
+    # Pre-registered (amendment 14): accuracy alone cannot carry C5 when the
+    # judge audit gates failed or are missing.
+    for audit in (False, None):
+        data = inputs(c5_audit_ok=audit)
+        claims = evaluate_claims(data)
+        assert claims["C5"].holds is False
+        assert "audit gates" in claims["C5"].wording
+    assert decide_verdict(evaluate_claims(inputs(c5_audit_ok=False)), inputs()) == "GO-NARROW"
 
 
 def test_no_go_when_c1_c2_c5_all_fail() -> None:

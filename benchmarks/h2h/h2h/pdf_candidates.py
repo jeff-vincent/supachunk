@@ -94,6 +94,82 @@ def single_page_candidates(
     return out
 
 
+_TERMINATOR = re.compile(r"[.!?]\s*$")
+
+
+def cross_page_candidates(
+    doc_id: str,
+    pages: Sequence[str],
+    *,
+    cap: int = 3,
+    exclude_ids: frozenset[str] | set[str] = frozenset(),
+) -> list[dict[str, Any]]:
+    """Cross-page straddle candidates (same rules as the prep script): page p
+    ends mid-sentence, page p+1 resumes lowercase; the sentence is assembled
+    across the break and carries both zero-indexed pages. Used for the
+    RESERVE split so a revision r2 can retest C3's straddle claim
+    (review r1.2 item 6)."""
+    out: list[dict[str, Any]] = []
+    for page_index in range(len(pages) - 1):
+        if len(out) >= cap:
+            break
+        a_lines = [ln for ln in (_page_prose_lines(pages[page_index]))]
+        b_lines = [ln for ln in (_page_prose_lines(pages[page_index + 1]))]
+        if not a_lines or not b_lines:
+            continue
+        if _TERMINATOR.search(a_lines[-1]):
+            continue  # the page ends at a sentence boundary: no straddle
+        if not b_lines[0][:1].islower():
+            continue  # the next page starts a fresh sentence or heading
+        tail: list[str] = []
+        for line in reversed(a_lines):
+            tail.insert(0, line)
+            if _TERMINATOR.search(line) and len(tail) > 1:
+                tail = tail[1:]
+                break
+            if len(tail) >= 8:
+                break
+        head: list[str] = []
+        for line in b_lines:
+            head.append(line)
+            if _TERMINATOR.search(line):
+                break
+            if len(head) >= 8:
+                break
+        sentence = re.sub(r"\s+", " ", " ".join(tail + head)).strip()
+        words = sentence.split()
+        if not (14 <= len(words) <= 80) or not _TERMINATOR.search(sentence):
+            continue
+        if sum(ch.isdigit() for ch in sentence) / len(sentence) > 0.12:
+            continue
+        if _BOILERPLATE.search(sentence):
+            continue
+        candidate_id = hashlib.sha1((doc_id + sentence).encode()).hexdigest()[:10]
+        if candidate_id in exclude_ids:
+            continue
+        out.append(
+            {
+                "corpus": "test-pdf-inhouse",
+                "doc_id": doc_id,
+                "pages": [page_index, page_index + 1],
+                "evidence": sentence,
+                "strata": ["straddle", "page-break"],
+                "id": candidate_id,
+            }
+        )
+    return out
+
+
+def _page_prose_lines(page_text: str) -> list[str]:
+    lines = []
+    for raw in page_text.splitlines():
+        line = raw.strip()
+        if not line or _PAGE_NUMBER.fullmatch(line) or line.lower() in {"table of contents"}:
+            continue
+        lines.append(line)
+    return lines
+
+
 def validate_pdf_evidence(
     evidence_text: str, evidence_pages: Sequence[int], pages: Sequence[str]
 ) -> list[str]:
