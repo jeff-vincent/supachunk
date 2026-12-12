@@ -99,6 +99,47 @@ def cmd_prefetch_tiktoken() -> int:
     return 0
 
 
+class GuardError(RuntimeError):
+    """A P4 precondition failed; the TEST run must not proceed (SPEC 7)."""
+
+
+def check_test_guard(revision: str) -> None:
+    """``run.py test`` preconditions, all mechanical:
+
+    1. the pre-registration tag ``h2h-prereg-<revision>`` exists,
+    2. gold hashes match ``gold/SEALED.json`` (hashes checked, never read),
+    3. frozen configs are intact,
+    4. no results for this revision exist yet (one run per revision).
+    """
+    from h2h.gold import verify_sealed
+    from h2h.tune import verify_frozen
+
+    tag = f"h2h-prereg-{revision}"
+    listed = subprocess.run(
+        ["git", "tag", "-l", tag], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+    ).stdout.strip()
+    if listed != tag:
+        raise GuardError(f"missing pre-registration tag {tag!r}: freeze (P3) before testing")
+    problems = verify_sealed(H2H_ROOT / "gold")
+    if problems:
+        raise GuardError("gold seal check failed: " + "; ".join(problems))
+    problems = verify_frozen(H2H_ROOT / "configs" / "frozen_configs.json")
+    if problems:
+        raise GuardError("frozen-config check failed: " + "; ".join(problems))
+    results_dir = H2H_ROOT / "results" / f"test_{revision}"
+    if results_dir.exists():
+        raise GuardError(
+            f"{results_dir} already exists: one TEST run per revision; a bug fix "
+            "starts the next revision with a new tag and the RESERVE split"
+        )
+
+
+def cmd_test(revision: str) -> int:
+    check_test_guard(revision)
+    print(f"guard passed for revision {revision}; experiment runner lands with T9/T11")
+    return 0
+
+
 def cmd_financebench_dryrun(repo: str, max_docs: int | None) -> int:
     """T2 acceptance: counts + per-parser evidence reproducibility report."""
     from h2h.corpora.financebench import dry_run
@@ -123,6 +164,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     fb.add_argument("repo", help="FinanceBench checkout (prep/scripts/fetch_financebench.py)")
     fb.add_argument("--max-docs", type=int, default=None, help="limit PDFs scanned (smoke runs)")
+    test = sub.add_parser("test", help="run the sealed TEST phase (P4; guarded)")
+    test.add_argument("--revision", default="r1")
     args = parser.parse_args(argv)
     if args.command == "env":
         return cmd_env()
@@ -130,6 +173,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_prefetch_tiktoken()
     if args.command == "financebench-dryrun":
         return cmd_financebench_dryrun(args.repo, args.max_docs)
+    if args.command == "test":
+        return cmd_test(args.revision)
     raise AssertionError(args.command)
 
 

@@ -1,0 +1,122 @@
+"""Per-arm tuning on DEV (SPEC 3.3; phase P2).
+
+Each arm declares ``defaults`` and a ``grid`` in ``configs/arms/<arm>.yaml``
+(at most 24 configurations; larger cross-products are sampled with a fixed
+seed and the sample is logged). The objective is mean strict containment at
+the primary budget on DEV, ties broken by lower mean tokens. Tuning reads
+DEV only; the winner goes to ``configs/frozen_configs.json`` together with a
+sha256 over its canonical JSON, committed before any TEST run (phase P3).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import itertools
+import json
+import random
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+H2H_ROOT = Path(__file__).resolve().parent.parent
+if str(H2H_ROOT) not in sys.path:
+    sys.path.insert(0, str(H2H_ROOT))
+
+import yaml  # noqa: E402
+
+from h2h.gold import GoldItem  # noqa: E402
+from h2h.metrics import score_query  # noqa: E402
+from h2h.types import Arm, Embedder, PreparedCorpus  # noqa: E402
+
+MAX_CONFIGS = 24
+GRID_SAMPLE_SEED = 7
+FROZEN_PATH = H2H_ROOT / "configs" / "frozen_configs.json"
+
+
+def load_arm_config(arm_id: str) -> dict[str, Any]:
+    path = H2H_ROOT / "configs" / "arms" / f"{arm_id}.yaml"
+    loaded: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return loaded
+
+
+def expand_grid(
+    defaults: dict[str, Any], grid: dict[str, list[Any]], *, cap: int = MAX_CONFIGS
+) -> tuple[list[dict[str, Any]], bool]:
+    """All grid configurations over the defaults; fixed-seed sample past the
+    cap. Returns (configs, sampled)."""
+    keys = sorted(grid)
+    combos = [
+        dict(zip(keys, values, strict=True))
+        for values in itertools.product(*(grid[k] for k in keys))
+    ]
+    configs = [{**defaults, **combo} for combo in combos]
+    if len(configs) <= cap:
+        return configs, False
+    rng = random.Random(GRID_SAMPLE_SEED)
+    return rng.sample(configs, cap), True
+
+
+@dataclass
+class TuneResult:
+    params: dict[str, Any]
+    containment: float
+    mean_tokens: float
+
+
+def evaluate_config(
+    arm: Arm,
+    corpora: Sequence[PreparedCorpus],
+    gold_by_corpus: dict[str, list[GoldItem]],
+    embedder: Embedder,
+    params: dict[str, Any],
+    *,
+    budget_tokens: int = 800,
+) -> TuneResult:
+    hits = 0
+    total = 0
+    tokens = 0
+    for corpus in corpora:
+        items = gold_by_corpus[corpus.corpus_id]
+        arm.build(corpus, embedder, params)
+        for item in items:
+            result = arm.retrieve(item.query, budget_tokens)
+            score = score_query(item, result)
+            hits += int(score.strict)
+            tokens += score.tokens
+            total += 1
+    return TuneResult(
+        params=params,
+        containment=hits / total if total else 0.0,
+        mean_tokens=tokens / total if total else 0.0,
+    )
+
+
+def select_best(results: Sequence[TuneResult]) -> TuneResult:
+    """Objective: mean containment at the primary budget; tie -> fewer tokens."""
+    return max(results, key=lambda r: (r.containment, -r.mean_tokens))
+
+
+def freeze(selected: dict[str, dict[str, Any]], path: Path = FROZEN_PATH) -> str:
+    """Write frozen_configs.json with a sha256 over its canonical content."""
+    canonical = json.dumps(selected, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    path.write_text(
+        json.dumps({"sha256": digest, "configs": selected}, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    return digest
+
+
+def verify_frozen(path: Path = FROZEN_PATH) -> list[str]:
+    """Mismatch list (empty = intact): the recorded sha256 must match the
+    configs' canonical JSON."""
+    if not path.exists():
+        return ["frozen_configs.json missing"]
+    data = json.loads(path.read_text(encoding="utf-8"))
+    canonical = json.dumps(data.get("configs", {}), sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    if digest != data.get("sha256"):
+        return ["frozen_configs.json sha256 mismatch (configs were edited after freezing)"]
+    return []
