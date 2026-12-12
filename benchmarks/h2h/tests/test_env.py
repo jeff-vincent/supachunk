@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
-H2H_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(H2H_ROOT))
+from h2h.run import TIKTOKEN_CACHE, collect_env, main, pinned_packages
 
-from h2h.run import TIKTOKEN_CACHE, collect_env, main, pinned_packages  # noqa: E402
+H2H_ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_h2h_group_pins_are_exact_and_installed() -> None:
