@@ -49,6 +49,8 @@ downloads, no Docker. Heavyweight runs are manual:
 ```bash
 # All nine arms end to end on dev-fastapi (needs the local embedding model):
 H2H_DEV_ARMS=1 pytest benchmarks/h2h/tests/test_arms_dev_corpus.py -q -s
+# T13 small-n dry run through the full runner + the E5 call plan:
+python benchmarks/h2h/h2h/run.py dev-dry-run --docs 8 --queries 10
 # FinanceBench evidence-reproducibility audit (needs the fetched corpus):
 python benchmarks/h2h/h2h/run.py financebench-dryrun benchmarks/data/financebench
 # Sealed TEST phase (refuses to run unless tagged, sealed and fresh):

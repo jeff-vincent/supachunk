@@ -29,6 +29,7 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import platform  # noqa: E402
 import subprocess  # noqa: E402
+import time  # noqa: E402
 from importlib.metadata import PackageNotFoundError, version  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -148,6 +149,80 @@ def cmd_test(revision: str) -> int:
     return 0
 
 
+def cmd_dev_dry_run(num_docs: int | None, num_queries: int | None, budgets: list[int]) -> int:
+    """T13: end-to-end DEV dry run at small n — every arm through the full
+    runner — recording runtime and the E5 LLM-call plan before any spend."""
+    from h2h.arms import ARMS
+    from h2h.corpora import PreparedCorpusData, PreparedDoc, bench_module
+    from h2h.embed import CachedEmbedder, sentence_transformer_encode
+    from h2h.experiments import RunConfig, run_flows
+    from h2h.gold import Evidence, GoldItem
+
+    real = bench_module("real_corpus")
+    bench_docs, bench_queries = real.load_real_corpus()
+    real_dir = REPO_ROOT / "benchmarks" / "data" / "real"
+    if num_docs is not None:
+        bench_docs = bench_docs[:num_docs]
+    doc_ids = {d.doc_id for d in bench_docs}
+    queries = [q for q in bench_queries if q.doc_id in doc_ids]
+    if num_queries is not None:
+        queries = queries[:num_queries]
+    corpus = PreparedCorpusData(
+        "dev-fastapi",
+        tuple(
+            PreparedDoc(
+                doc_id=d.doc_id,
+                raw_text="\n".join(d.raw_pages),
+                items=tuple(d.items),
+                raw_pages=tuple(d.raw_pages),
+                source_path=real_dir / f"{d.doc_id}.md",
+            )
+            for d in bench_docs
+        ),
+    )
+    gold = [
+        GoldItem(
+            id=f"dev-{i}",
+            corpus="dev-fastapi",
+            doc_id=q.doc_id,
+            query=q.text,
+            answer="",
+            evidence=[Evidence(doc_id=q.doc_id, text=p) for p in q.required_phrases],
+            split="dev",
+            reviewed=True,
+        )
+        for i, q in enumerate(queries)
+    ]
+    embedder = CachedEmbedder(
+        "MongoDB/voyage-4-nano",
+        sentence_transformer_encode("MongoDB/voyage-4-nano"),
+        cache_path=H2H_ROOT / "results" / "embed_cache.sqlite",
+    )
+    config = RunConfig(arms={arm_id: {} for arm_id in ARMS}, budgets=budgets, label="dev-dry-run")
+    started = time.monotonic()
+    summary = run_flows([corpus], gold, embedder, config, H2H_ROOT / "results" / "dev_dryrun")
+    elapsed = time.monotonic() - started
+
+    print(f"\ndev dry run: {len(corpus)} docs, {len(gold)} queries, budgets {budgets}")
+    for arm_id, by_budget in summary["arms"].items():
+        cells = "  ".join(
+            f"@{b} {v['containment']:.0%} ({v['mean_tokens']:.0f}tok, {v['overflows']}ovf)"
+            for b, v in by_budget.items()
+        )
+        print(f"  {arm_id:>14s}  {cells}")
+    print(f"  runtime {elapsed:.0f}s (embed cache: {H2H_ROOT / 'results' / 'embed_cache.sqlite'})")
+
+    contexts = len(summary["arms"]) * len(budgets) * len(gold)
+    print("\nE5 plan (before any LLM spend — review this):")
+    print(
+        f"  generate calls <= {contexts} (arms x budgets x queries; cache-aware plan at run time)"
+    )
+    print(f"  judge calls    <= {contexts} ('not found' judged by rule, so typically fewer)")
+    print("  full TEST-scale estimate: arms x budgets x ~390 test queries")
+    print("  caps: H2H_MAX_LLM_CALLS / H2H_MAX_LLM_USD (prices via H2H_USD_PER_MTOK_IN/_OUT)")
+    return 0
+
+
 def cmd_financebench_dryrun(repo: str, max_docs: int | None) -> int:
     """T2 acceptance: counts + per-parser evidence reproducibility report."""
     from h2h.corpora.financebench import dry_run
@@ -174,6 +249,10 @@ def main(argv: list[str] | None = None) -> int:
     fb.add_argument("--max-docs", type=int, default=None, help="limit PDFs scanned (smoke runs)")
     test = sub.add_parser("test", help="run the sealed TEST phase (P4; guarded)")
     test.add_argument("--revision", default="r1")
+    dry = sub.add_parser("dev-dry-run", help="small-n end-to-end run on DEV + E5 call plan (T13)")
+    dry.add_argument("--docs", type=int, default=8)
+    dry.add_argument("--queries", type=int, default=10)
+    dry.add_argument("--budgets", type=int, nargs="+", default=[240, 800])
     args = parser.parse_args(argv)
     if args.command == "env":
         return cmd_env()
@@ -183,6 +262,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_financebench_dryrun(args.repo, args.max_docs)
     if args.command == "test":
         return cmd_test(args.revision)
+    if args.command == "dev-dry-run":
+        return cmd_dev_dry_run(args.docs, args.queries, args.budgets)
     raise AssertionError(args.command)
 
 

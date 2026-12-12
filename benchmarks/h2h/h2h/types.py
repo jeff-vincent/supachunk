@@ -79,7 +79,8 @@ class PreparedCorpus(Protocol):
     from one place and condition A uses one shared ``prepare_input()``.
     """
 
-    corpus_id: str
+    @property
+    def corpus_id(self) -> str: ...
 
     def doc_ids(self) -> Sequence[str]: ...
 
