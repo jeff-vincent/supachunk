@@ -1,0 +1,161 @@
+"""Draft gold items from prep candidate files (SPEC 4.3.1; A7).
+
+Consumes ``prep/data/gold_candidates_*.jsonl`` (verbatim evidence sentences
+with context and strata hints), has the LLM propose a question and short
+answer per candidate, validates each draft immediately (verbatim evidence,
+6-gram leakage, answer length) and recomputes strata with real token counts.
+The agent does not author gold itself; every draft goes to Jeff in
+``gold_review.py`` and test items are invalid until ``reviewed: true``.
+
+Usage::
+
+    python -m h2h.gold_draft prep/data/gold_candidates_test-prose-a.jsonl \
+        gold/test-prose-a.draft.jsonl --corpus-root /path/to/normalized/docs
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+H2H_ROOT = Path(__file__).resolve().parent.parent
+if str(H2H_ROOT) not in sys.path:
+    sys.path.insert(0, str(H2H_ROOT))
+
+from h2h.gold import Evidence, GoldItem, validate_item  # noqa: E402  (script-mode path setup)
+from h2h.llm import DEFAULT_DRAFT_MODEL, CachedLLM  # noqa: E402
+from h2h.strata import tag_strata  # noqa: E402
+
+PROMPT_TEMPLATE = (H2H_ROOT / "prompts" / "gold_draft.md").read_text(encoding="utf-8")
+
+
+def build_prompt(candidate: Mapping[str, Any]) -> str:
+    prompt = PROMPT_TEMPLATE
+    for key, value in (
+        ("doc_id", candidate["doc_id"]),
+        ("context_prev", candidate.get("context_prev", "")),
+        ("evidence", candidate["evidence"]),
+        ("context_next", candidate.get("context_next", "")),
+    ):
+        prompt = prompt.replace("{" + key + "}", str(value))
+    return prompt
+
+
+def parse_draft_response(completion: str) -> tuple[str, str]:
+    """Extract {"query", "answer"} from the completion; raises on anything else."""
+    text = completion.strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError(f"no JSON object in completion: {text[:120]!r}")
+    parsed = json.loads(text[start : end + 1])
+    return str(parsed["query"]), str(parsed["answer"])
+
+
+def draft_items(
+    candidates: list[dict[str, Any]],
+    llm: CachedLLM,
+    model_id: str,
+    doc_texts: Mapping[str, str],
+    *,
+    split: str = "test",
+) -> tuple[list[GoldItem], list[dict[str, Any]]]:
+    """Draft one item per candidate; returns (drafts, rejects-with-reasons)."""
+    drafts: list[GoldItem] = []
+    rejects: list[dict[str, Any]] = []
+    for candidate in candidates:
+        completion = llm.complete("draft", model_id, build_prompt(candidate))
+        try:
+            query, answer = parse_draft_response(completion)
+        except (ValueError, KeyError, json.JSONDecodeError) as exc:
+            rejects.append({"candidate": candidate["id"], "reason": f"unparseable: {exc}"})
+            continue
+        evidence_text = candidate["evidence"]
+        pages = candidate.get("pages")
+        item = GoldItem(
+            id=f"{candidate['corpus']}-{candidate['id']}",
+            corpus=candidate["corpus"],
+            doc_id=candidate["doc_id"],
+            query=query,
+            answer=answer,
+            evidence=[
+                Evidence(
+                    doc_id=candidate["doc_id"],
+                    text=evidence_text,
+                    page=pages[0] if pages else None,
+                )
+            ],
+            strata=tag_strata(
+                evidence_text,
+                doc_texts.get(candidate["doc_id"], ""),
+                evidence_pages=pages,
+                distractor_values=candidate.get("distractor_value_hints", []),
+            ),
+            distractor_values=list(candidate.get("distractor_value_hints", [])),
+            split=split,
+            author="llm+human",
+            reviewed=False,
+        )
+        errors = validate_item(item, doc_texts)
+        if errors:
+            rejects.append({"candidate": candidate["id"], "reason": "; ".join(errors)})
+            continue
+        drafts.append(item)
+    return drafts, rejects
+
+
+def _load_candidates(path: Path) -> list[dict[str, Any]]:
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+
+
+def _load_corpus_texts(root: Path) -> dict[str, str]:
+    """doc_id -> text from a normalized-corpus JSONL ({"doc_id", "text"} per
+    line, as written by prep_prose.py) or a directory of files."""
+    if root.is_file():
+        texts = {}
+        for line in root.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                texts[row["doc_id"]] = row["text"]
+        return texts
+    return {
+        p.relative_to(root).with_suffix("").as_posix(): p.read_text(encoding="utf-8")
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="h2h.gold_draft", description=__doc__)
+    parser.add_argument("candidates", help="prep gold_candidates_*.jsonl")
+    parser.add_argument("output", help="draft gold jsonl (reviewed: false)")
+    parser.add_argument("--corpus-root", required=True, help="normalized corpus (jsonl or dir)")
+    parser.add_argument("--model", default=DEFAULT_DRAFT_MODEL)
+    parser.add_argument("--split", default="test", choices=["dev", "test", "reserve"])
+    parser.add_argument("--limit", type=int, default=None, help="draft only the first N")
+    args = parser.parse_args(argv)
+
+    from h2h.gold import save_gold
+    from h2h.llm import anthropic_call
+
+    candidates = _load_candidates(Path(args.candidates))[: args.limit]
+    doc_texts = _load_corpus_texts(Path(args.corpus_root))
+    llm = CachedLLM(anthropic_call(), cache_path=H2H_ROOT / "results" / "llm_cache.sqlite")
+    drafts, rejects = draft_items(candidates, llm, args.model, doc_texts, split=args.split)
+    save_gold(Path(args.output), drafts)
+    rejects_path = Path(args.output).with_suffix(".rejects.json")
+    rejects_path.write_text(json.dumps(rejects, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"{len(drafts)} drafts -> {args.output}  ({len(rejects)} rejected -> {rejects_path});"
+        f" llm calls {llm.calls_made}, cache hits {llm.cache_hits}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

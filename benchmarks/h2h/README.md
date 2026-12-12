@@ -43,6 +43,27 @@ ruff check benchmarks/h2h && ruff format --check benchmarks/h2h
 mypy --strict --python-version 3.12 benchmarks/h2h/h2h   # harness needs 3.11+ (tomllib)
 ```
 
+## Gold authoring (T3)
+
+```bash
+# 1. LLM drafts questions from the prep candidates (needs ANTHROPIC_API_KEY):
+H2H_MAX_LLM_CALLS=300 python -m h2h.gold_draft \
+    prep/data/gold_candidates_test-prose-a.jsonl gold/test-prose-a.draft.jsonl \
+    --corpus-root /path/to/normalized/corpus
+# 2. Jeff reviews every item (resumable; decisions persist in *.decisions.jsonl):
+python -m h2h.gold_review gold/test-prose-a.draft.jsonl gold/test-prose-a.jsonl
+# 3. Seal (gold files are immutable afterwards; run.py test verifies hashes):
+python -c "from h2h.gold import seal_gold; from pathlib import Path; seal_gold(Path('gold'))"
+```
+
+LLM calls go through an exact-prompt SQLite cache (`results/llm_cache.sqlite`)
+and abort past `H2H_MAX_LLM_CALLS`. Drafting model: `H2H_DRAFT_MODEL`
+(default `claude-haiku-5-5`; provider Anthropic — lightweight models by
+decision 2026-12-11). Evidence text is never written by the LLM: it stays the
+prep candidate's verbatim span, and drafts failing the validators (verbatim
+evidence, 6-gram query/evidence leakage, 25-word answers) are auto-rejected
+with reasons. Strata are recomputed with real cl100k_base token counts (A3).
+
 ## Integrity rules (short form — SPEC section 12 governs)
 
 - No arm-specific code outside the `Arm` interface; metrics/packer/stats stay

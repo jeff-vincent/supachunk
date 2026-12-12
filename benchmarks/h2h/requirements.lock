@@ -6,6 +6,7 @@ aiosignal==1.4.0
 aiosqlite==0.22.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
+anthropic==2.20.0
 anyio==4.16.0
 ast_serialize==0.13.1
 attrs==26.1.0
@@ -38,6 +39,7 @@ docling-core==2.110.0
 docling-ibm-models==4.0.5
 docling-parse==7.29.0
 docling-slim==2.158.0
+docstring_parser==0.18.0
 docutils==0.23.1
 durationpy==0.12
 et_xmlfile==2.0.0
@@ -73,6 +75,7 @@ jaraco.classes==3.4.0
 jaraco.context==6.1.2
 jaraco.functools==4.6.0
 Jinja2==3.1.6
+jiter==0.19.0
 joblib==1.6.0
 jsonpatch==1.48
 jsonpointer==3.12
