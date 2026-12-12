@@ -31,6 +31,39 @@ def reference_boundaries(doc_text: str, chunk_tokens: int = REFERENCE_CHUNK_TOKE
     return boundaries
 
 
+def _locate(evidence_text: str, doc_text: str) -> tuple[int, int] | None:
+    """Char offsets of ``evidence_text`` in ``doc_text``, whitespace-flexible.
+
+    Evidence sentences are extracted with collapsed whitespace while source
+    text keeps markdown line wraps, so exact ``find`` misses any sentence
+    spanning a newline. Both sides collapse for matching; offsets map back
+    to the original text.
+    """
+    exact = doc_text.find(evidence_text)
+    if exact >= 0:
+        return exact, exact + len(evidence_text)
+    needle = " ".join(evidence_text.split())
+    if not needle:
+        return None
+    collapsed: list[str] = []
+    index_map: list[int] = []
+    in_space = True  # leading whitespace collapses away
+    for i, ch in enumerate(doc_text):
+        if ch.isspace():
+            if not in_space:
+                collapsed.append(" ")
+                index_map.append(i)
+                in_space = True
+        else:
+            collapsed.append(ch)
+            index_map.append(i)
+            in_space = False
+    pos = "".join(collapsed).find(needle)
+    if pos < 0:
+        return None
+    return index_map[pos], index_map[pos + len(needle) - 1] + 1
+
+
 def tag_strata(
     evidence_text: str,
     doc_text: str,
@@ -40,18 +73,19 @@ def tag_strata(
 ) -> list[str]:
     """Code-assigned strata for one evidence span in its source document.
 
-    Positional tags need the evidence to be locatable verbatim in
-    ``doc_text`` (the validator enforces verbatim presence separately);
-    unlocatable evidence gets only the position-free tags.
+    Positional tags need the evidence to be locatable in ``doc_text``
+    (whitespace-flexibly; the validator enforces verbatim presence under
+    folding separately); unlocatable evidence gets only position-free tags.
     """
     tags: list[str] = []
-    start = doc_text.find(evidence_text)
-    if start >= 0:
+    located = _locate(evidence_text, doc_text)
+    if located is not None:
+        start, end = located
         start_byte = len(doc_text[:start].encode("utf-8"))
-        end_byte = start_byte + len(evidence_text.encode("utf-8"))
+        end_byte = len(doc_text[:end].encode("utf-8"))
         crossed = any(start_byte < b < end_byte for b in reference_boundaries(doc_text))
         tags.append("straddle" if crossed else "single")
-        if "\n\n" in evidence_text:
+        if "\n\n" in doc_text[start:end]:
             tags.append("multi-paragraph")
     if evidence_pages is not None and len(set(evidence_pages)) > 1:
         if "straddle" not in tags:

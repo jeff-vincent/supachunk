@@ -1,0 +1,10 @@
+[
+  {
+    "candidate": "1de8328315",
+    "reason": "evidence[0]: query shares a 6-gram with the evidence"
+  },
+  {
+    "candidate": "ab844baa38",
+    "reason": "evidence[0]: query shares a 6-gram with the evidence"
+  }
+]

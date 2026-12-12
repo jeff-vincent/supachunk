@@ -128,6 +128,17 @@ def test_multi_paragraph_tag() -> None:
     assert "multi-paragraph" in tag_strata(evidence, doc)
 
 
+def test_evidence_spanning_line_wraps_is_still_located() -> None:
+    # Candidate sentences have collapsed whitespace; source text wraps lines.
+    doc = "Filler intro text.\nThe scheduler assigns pods\nto nodes based on\nrequests. More."
+    evidence = "The scheduler assigns pods to nodes based on requests."
+    assert tag_strata(evidence, doc) == ["single"]
+    # Multi-paragraph detection reads the located source region.
+    doc2 = "A first part of the sentence\n\ncontinues after a paragraph break."
+    evidence2 = "A first part of the sentence continues after a paragraph break."
+    assert "multi-paragraph" in tag_strata(evidence2, doc2)
+
+
 # --- sealing ---
 
 
