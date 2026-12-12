@@ -1,0 +1,76 @@
+{
+  "configs": {
+    "docling-hybrid": {
+      "embedded_text": "contextualized",
+      "header": "none",
+      "k": 12,
+      "max_tokens": 128,
+      "merge_peers": true,
+      "packer": "truncate"
+    },
+    "lc-parent": {
+      "child_tokens": 128,
+      "header": "none",
+      "k": 5,
+      "packer": "truncate",
+      "parent_tokens": null
+    },
+    "li-automerge": {
+      "chunk_overlap": 20,
+      "chunk_sizes": [
+        1024,
+        256,
+        64
+      ],
+      "header": "none",
+      "k": 12,
+      "packer": "whole",
+      "simple_ratio_thresh": 0.7
+    },
+    "li-window": {
+      "header": "none",
+      "k": 8,
+      "packer": "truncate",
+      "window_size": 1
+    },
+    "naive": {
+      "chunk_tokens": 128,
+      "header": "none",
+      "k": 12,
+      "overlap_ratio": 0.0,
+      "packer": "whole"
+    },
+    "neighbor": {
+      "chunk_tokens": 128,
+      "header": "none",
+      "k": 5,
+      "overlap_ratio": 0.0,
+      "packer": "truncate"
+    },
+    "sc": {
+      "chunk_tokens": 128,
+      "expand_to_budget": false,
+      "gap": 100,
+      "k": 5,
+      "max_passages_per_doc": null,
+      "relative_score_floor": null
+    },
+    "sc+expand": {
+      "chunk_tokens": 128,
+      "expand_to_budget": true,
+      "gap": 400,
+      "k": 5,
+      "max_passages_per_doc": null,
+      "relative_score_floor": null
+    },
+    "sc-sent": {
+      "chunk_tokens": 256,
+      "expand_to_budget": false,
+      "gap": 200,
+      "k": 12,
+      "max_passages_per_doc": null,
+      "relative_score_floor": null
+    }
+  },
+  "sha256": "f78c239966593b6a921203514edfe79f3159ddee1c9cd2613dd54589bbd66c55"
+}
