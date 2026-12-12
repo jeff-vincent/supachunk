@@ -64,6 +64,27 @@ backends = [
   "chromadb",
   "psycopg[binary]",
 ]
+# H2H gate harness (benchmarks/h2h/SPEC.md T0): exact pins; the lockfile is
+# benchmarks/h2h/requirements.lock. Versions were verified in this repo's venv
+# (import paths cross-checked against benchmarks/h2h/prep/manifests/corpora.json;
+# deviations from the prep manifest are recorded in benchmarks/h2h/docs/arm_fidelity.md).
+h2h = [
+  "pytest>=8",
+  "numpy==2.5.5",
+  "pyyaml==6.0.4",
+  "tiktoken==0.14.0",
+  "pypdf==7.3.1",
+  "pymupdf==2.2",
+  "llama-index-core==0.14.26",
+  "langchain-classic==1.1.0",
+  "langchain-core==1.9.3",
+  "langchain-text-splitters==1.2.0",
+  "docling-core==2.110.0",
+  "docling==2.158.0",
+  "semchunk==3.2.5",
+  "transformers==5.27.0",
+  "sentence-transformers==6.3.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/supachunk"]
@@ -80,8 +101,8 @@ target-version = "py310"
 line-length = 100
 src = ["src", "tests"]
 # h2h_files/ is the extracted H2H prep bundle (reference artifacts, not repo code);
-# curated versions move into benchmarks/h2h/ at task T0.
-extend-exclude = ["h2h_files"]
+# benchmarks/h2h/prep/ is its committed verbatim copy (re-runnable prep-sandbox scripts).
+extend-exclude = ["h2h_files", "benchmarks/h2h/prep"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -96,4 +117,19 @@ mypy_path = "src"
 # Imported lazily inside QdrantDocStore methods; the client library is the
 # caller's dependency and is absent in minimal environments.
 module = "qdrant_client.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# H2H harness vendor libraries without complete type stubs (checked via
+# `mypy --strict benchmarks/h2h/h2h`; see benchmarks/h2h/README.md).
+module = [
+  "llama_index.*",
+  "langchain_classic.*",
+  "docling.*",
+  "docling_core.*",
+  "pymupdf.*",
+  "sentence_transformers.*",
+  "semchunk.*",
+  "transformers.*",
+]
 ignore_missing_imports = true

@@ -1,0 +1,2042 @@
+[
+ {
+  "doc": "PFIZER_2021_10K",
+  "page0": 40,
+  "prefix": "non",
+  "suffix": "valvular",
+  "joined": "nonvalvular",
+  "label": "soft",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 73,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 7,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Share",
+  "suffix": "holders",
+  "joined": "shareholders",
+  "label": "soft",
+  "joined_elsewhere": 35,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 44,
+  "prefix": "World",
+  "suffix": "wide",
+  "joined": "worldwide",
+  "label": "soft",
+  "joined_elsewhere": 39,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 54,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 7,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 73,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 7,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 12,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 73,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 7,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "PFIZER_2021_10K",
+  "page0": 59,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 21,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "PEPSICO_2022_10K",
+  "page0": 479,
+  "prefix": "non",
+  "suffix": "qualified",
+  "joined": "nonqualified",
+  "label": "soft",
+  "joined_elsewhere": 9,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BESTBUY_2019_10K",
+  "page0": 74,
+  "prefix": "semi",
+  "suffix": "annual",
+  "joined": "semiannual",
+  "label": "soft",
+  "joined_elsewhere": 2,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "KRAFTHEINZ_2019_10K",
+  "page0": 21,
+  "prefix": "Co",
+  "suffix": "operation",
+  "joined": "cooperation",
+  "label": "soft",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Share",
+  "suffix": "holders",
+  "joined": "shareholders",
+  "label": "soft",
+  "joined_elsewhere": 35,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 12,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 12,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "GENERALMILLS_2019_10K",
+  "page0": 55,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 41,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 44,
+  "prefix": "Inter",
+  "suffix": "national",
+  "joined": "international",
+  "label": "soft",
+  "joined_elsewhere": 19,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 44,
+  "prefix": "Inter",
+  "suffix": "national",
+  "joined": "international",
+  "label": "soft",
+  "joined_elsewhere": 19,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Share",
+  "suffix": "holders",
+  "joined": "shareholders",
+  "label": "soft",
+  "joined_elsewhere": 35,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 228,
+  "prefix": "re",
+  "suffix": "default",
+  "joined": "redefault",
+  "label": "soft",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 12,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 44,
+  "prefix": "World",
+  "suffix": "wide",
+  "joined": "worldwide",
+  "label": "soft",
+  "joined_elsewhere": 39,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 10,
+  "prefix": "Share",
+  "suffix": "holders",
+  "joined": "shareholders",
+  "label": "soft",
+  "joined_elsewhere": 35,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BOEING_2022_10K",
+  "page0": 60,
+  "prefix": "Non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "soft",
+  "joined_elsewhere": 6,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "VERIZON_2021_10K",
+  "page0": 93,
+  "prefix": "weighted",
+  "suffix": "average",
+  "joined": "weightedaverage",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 38
+ },
+ {
+  "doc": "VERIZON_2021_10K",
+  "page0": 41,
+  "prefix": "long",
+  "suffix": "term",
+  "joined": "longterm",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 74
+ },
+ {
+  "doc": "PEPSICO_2021_10K",
+  "page0": 495,
+  "prefix": "old",
+  "suffix": "age",
+  "joined": "oldage",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 10
+ },
+ {
+  "doc": "ADOBE_2017_10K",
+  "page0": 83,
+  "prefix": "non",
+  "suffix": "employee",
+  "joined": "nonemployee",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "PEPSICO_2021_10K",
+  "page0": 97,
+  "prefix": "to",
+  "suffix": "maturity",
+  "joined": "tomaturity",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "PEPSICO_2022_10K",
+  "page0": 38,
+  "prefix": "short",
+  "suffix": "term",
+  "joined": "shortterm",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 18
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 227,
+  "prefix": "government",
+  "suffix": "guaranteed",
+  "joined": "governmentguaranteed",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "ADOBE_2016_10K",
+  "page0": 75,
+  "prefix": "short",
+  "suffix": "term",
+  "joined": "shortterm",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 35
+ },
+ {
+  "doc": "CVSHEALTH_2018_10K",
+  "page0": 13,
+  "prefix": "for",
+  "suffix": "profit",
+  "joined": "forprofit",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 16
+ },
+ {
+  "doc": "ADOBE_2016_10K",
+  "page0": 47,
+  "prefix": "third",
+  "suffix": "party",
+  "joined": "thirdparty",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 40
+ },
+ {
+  "doc": "NIKE_2023_10K",
+  "page0": 50,
+  "prefix": "non",
+  "suffix": "functional",
+  "joined": "nonfunctional",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 20
+ },
+ {
+  "doc": "AMERICANWATERWORKS_2020_10K",
+  "page0": 14,
+  "prefix": "ten",
+  "suffix": "year",
+  "joined": "tenyear",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 105,
+  "prefix": "cross",
+  "suffix": "currency",
+  "joined": "crosscurrency",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 369,
+  "prefix": "of",
+  "suffix": "recovery",
+  "joined": "ofrecovery",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 14
+ },
+ {
+  "doc": "AMERICANWATERWORKS_2022_10K",
+  "page0": 74,
+  "prefix": "stand",
+  "suffix": "alone",
+  "joined": "standalone",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "NIKE_2018_10K",
+  "page0": 58,
+  "prefix": "Long",
+  "suffix": "term",
+  "joined": "longterm",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 49
+ },
+ {
+  "doc": "AMD_2022_10K",
+  "page0": 48,
+  "prefix": "step",
+  "suffix": "up",
+  "joined": "stepup",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "PEPSICO_2021_10K",
+  "page0": 40,
+  "prefix": "divestiture",
+  "suffix": "related",
+  "joined": "divestiturerelated",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 19
+ },
+ {
+  "doc": "JPMORGAN_2022Q2_10Q",
+  "page0": 32,
+  "prefix": "Prior",
+  "suffix": "period",
+  "joined": "priorperiod",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 13
+ },
+ {
+  "doc": "PAYPAL_2022_10K",
+  "page0": 23,
+  "prefix": "state",
+  "suffix": "chartered",
+  "joined": "statechartered",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "BOEING_2022_10K",
+  "page0": 14,
+  "prefix": "fixed",
+  "suffix": "price",
+  "joined": "fixedprice",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 31
+ },
+ {
+  "doc": "AMCOR_2023_10K",
+  "page0": 111,
+  "prefix": "weighted",
+  "suffix": "average",
+  "joined": "weightedaverage",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 21
+ },
+ {
+  "doc": "PEPSICO_2021_10K",
+  "page0": 376,
+  "prefix": "pre",
+  "suffix": "retirement",
+  "joined": "preretirement",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 178
+ },
+ {
+  "doc": "WALMART_2018_10K",
+  "page0": 49,
+  "prefix": "standard",
+  "suffix": "setting",
+  "joined": "standardsetting",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "COCACOLA_2017_10K",
+  "page0": 11,
+  "prefix": "sugar",
+  "suffix": "sweetened",
+  "joined": "sugarsweetened",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 122,
+  "prefix": "Investment",
+  "suffix": "grade",
+  "joined": "investmentgrade",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 22
+ },
+ {
+  "doc": "AMCOR_2023Q4_EARNINGS",
+  "page0": 12,
+  "prefix": "non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "NIKE_2019_10K",
+  "page0": 34,
+  "prefix": "full",
+  "suffix": "price",
+  "joined": "fullprice",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 17
+ },
+ {
+  "doc": "ADOBE_2022_10K",
+  "page0": 2,
+  "prefix": "cloud",
+  "suffix": "based",
+  "joined": "cloudbased",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 17
+ },
+ {
+  "doc": "PAYPAL_2022_10K",
+  "page0": 52,
+  "prefix": "non",
+  "suffix": "marketable",
+  "joined": "nonmarketable",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 31
+ },
+ {
+  "doc": "ADOBE_2017_10K",
+  "page0": 67,
+  "prefix": "share",
+  "suffix": "based",
+  "joined": "sharebased",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 5
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 58,
+  "prefix": "for",
+  "suffix": "sale",
+  "joined": "forsale",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 7
+ },
+ {
+  "doc": "COCACOLA_2022_10K",
+  "page0": 89,
+  "prefix": "short",
+  "suffix": "term",
+  "joined": "shortterm",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 29
+ },
+ {
+  "doc": "MGMRESORTS_2018_10K",
+  "page0": 84,
+  "prefix": "non",
+  "suffix": "bypassable",
+  "joined": "nonbypassable",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "NETFLIX_2017_10K",
+  "page0": 29,
+  "prefix": "Non",
+  "suffix": "current",
+  "joined": "noncurrent",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 25
+ },
+ {
+  "doc": "JPMORGAN_2023Q2_10Q",
+  "page0": 37,
+  "prefix": "volume",
+  "suffix": "related",
+  "joined": "volumerelated",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "JPMORGAN_2022Q2_10Q",
+  "page0": 61,
+  "prefix": "market",
+  "suffix": "making",
+  "joined": "marketmaking",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 22
+ },
+ {
+  "doc": "KRAFTHEINZ_2019_10K",
+  "page0": 63,
+  "prefix": "non",
+  "suffix": "current",
+  "joined": "noncurrent",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 27
+ },
+ {
+  "doc": "JPMORGAN_2023Q2_10Q",
+  "page0": 164,
+  "prefix": "Firm",
+  "suffix": "sponsored",
+  "joined": "firmsponsored",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 14
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 103,
+  "prefix": "market",
+  "suffix": "making",
+  "joined": "marketmaking",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 39
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 169,
+  "prefix": "net",
+  "suffix": "worth",
+  "joined": "networth",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "GENERALMILLS_2020_10K",
+  "page0": 18,
+  "prefix": "debt",
+  "suffix": "to",
+  "joined": "debtto",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 7
+ },
+ {
+  "doc": "BOEING_2022_10K",
+  "page0": 7,
+  "prefix": "forward",
+  "suffix": "looking",
+  "joined": "forwardlooking",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 7
+ },
+ {
+  "doc": "CVSHEALTH_2022_10K",
+  "page0": 144,
+  "prefix": "asset",
+  "suffix": "backed",
+  "joined": "assetbacked",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 13
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 146,
+  "prefix": "sales",
+  "suffix": "type",
+  "joined": "salestype",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 24
+ },
+ {
+  "doc": "PEPSICO_2021_10K",
+  "page0": 57,
+  "prefix": "prior",
+  "suffix": "year",
+  "joined": "prioryear",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 172,
+  "prefix": "in",
+  "suffix": "place",
+  "joined": "inplace",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "MICROSOFT_2023_10K",
+  "page0": 71,
+  "prefix": "asset",
+  "suffix": "backed",
+  "joined": "assetbacked",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 4
+ },
+ {
+  "doc": "MGMRESORTS_2018_10K",
+  "page0": 71,
+  "prefix": "than",
+  "suffix": "temporary",
+  "joined": "thantemporary",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 7
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 22,
+  "prefix": "newly",
+  "suffix": "acquired",
+  "joined": "newlyacquired",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "JPMORGAN_2023Q2_10Q",
+  "page0": 151,
+  "prefix": "weighted",
+  "suffix": "average",
+  "joined": "weightedaverage",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 27
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 86,
+  "prefix": "mortgage",
+  "suffix": "related",
+  "joined": "mortgagerelated",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "PFIZER_2021_10K",
+  "page0": 34,
+  "prefix": "middle",
+  "suffix": "income",
+  "joined": "middleincome",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 7,
+  "prefix": "short",
+  "suffix": "term",
+  "joined": "shortterm",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 50
+ },
+ {
+  "doc": "MGMRESORTS_2023Q2_10Q",
+  "page0": 11,
+  "prefix": "third",
+  "suffix": "party",
+  "joined": "thirdparty",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 356,
+  "prefix": "of",
+  "suffix": "recovery",
+  "joined": "ofrecovery",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 14
+ },
+ {
+  "doc": "BLOCK_2016_10K",
+  "page0": 81,
+  "prefix": "straight",
+  "suffix": "line",
+  "joined": "straightline",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 10
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 8,
+  "prefix": "record",
+  "suffix": "keeping",
+  "joined": "recordkeeping",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "BESTBUY_2017_10K",
+  "page0": 45,
+  "prefix": "long",
+  "suffix": "term",
+  "joined": "longterm",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 52
+ },
+ {
+  "doc": "LOCKHEEDMARTIN_2022_10K",
+  "page0": 72,
+  "prefix": "start",
+  "suffix": "up",
+  "joined": "startup",
+  "label": "hard",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "CORNING_2021_10K",
+  "page0": 42,
+  "prefix": "pre",
+  "suffix": "tax",
+  "joined": "pretax",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 20
+ },
+ {
+  "doc": "3M_2023Q2_10Q",
+  "page0": 35,
+  "prefix": "clean",
+  "suffix": "up",
+  "joined": "cleanup",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "LOCKHEEDMARTIN_2020_10K",
+  "page0": 20,
+  "prefix": "non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "ambiguous",
+  "joined_elsewhere": 6,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "ACTIVISIONBLIZZARD_2019_10K",
+  "page0": 28,
+  "prefix": "non",
+  "suffix": "public",
+  "joined": "nonpublic",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "MGMRESORTS_2022_10K",
+  "page0": 24,
+  "prefix": "non",
+  "suffix": "compliance",
+  "joined": "noncompliance",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 12
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 146,
+  "prefix": "non",
+  "suffix": "cumulative",
+  "joined": "noncumulative",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 11
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 2,
+  "prefix": "non",
+  "suffix": "bank",
+  "joined": "nonbank",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 15
+ },
+ {
+  "doc": "NETFLIX_2015_10K",
+  "page0": 48,
+  "prefix": "Non",
+  "suffix": "current",
+  "joined": "noncurrent",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 22
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 10,
+  "prefix": "non",
+  "suffix": "recurring",
+  "joined": "nonrecurring",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 45,
+  "prefix": "non",
+  "suffix": "recurring",
+  "joined": "nonrecurring",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "LOCKHEEDMARTIN_2022_10K",
+  "page0": 19,
+  "prefix": "non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "ambiguous",
+  "joined_elsewhere": 4,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 62,
+  "prefix": "non",
+  "suffix": "recurring",
+  "joined": "nonrecurring",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 78,
+  "prefix": "industry",
+  "suffix": "wide",
+  "joined": "industrywide",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "CVSHEALTH_2018_10K",
+  "page0": 289,
+  "prefix": "pro",
+  "suffix": "rata",
+  "joined": "prorata",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 11,
+  "prefix": "non",
+  "suffix": "traditional",
+  "joined": "nontraditional",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "CVSHEALTH_2018_10K",
+  "page0": 236,
+  "prefix": "non",
+  "suffix": "qualified",
+  "joined": "nonqualified",
+  "label": "ambiguous",
+  "joined_elsewhere": 9,
+  "hyphenated_elsewhere": 5
+ },
+ {
+  "doc": "PFIZER_2021_10K",
+  "page0": 62,
+  "prefix": "pre",
+  "suffix": "existing",
+  "joined": "preexisting",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "ADOBE_2015_10K",
+  "page0": 33,
+  "prefix": "non",
+  "suffix": "current",
+  "joined": "noncurrent",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 10
+ },
+ {
+  "doc": "AMERICANWATERWORKS_2022_10K",
+  "page0": 223,
+  "prefix": "re",
+  "suffix": "employed",
+  "joined": "reemployed",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "CVSHEALTH_2018_10K",
+  "page0": 245,
+  "prefix": "non",
+  "suffix": "solicitation",
+  "joined": "nonsolicitation",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 4
+ },
+ {
+  "doc": "LOCKHEEDMARTIN_2021_10K",
+  "page0": 51,
+  "prefix": "non",
+  "suffix": "performance",
+  "joined": "nonperformance",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "3M_2023Q2_10Q",
+  "page0": 43,
+  "prefix": "on",
+  "suffix": "site",
+  "joined": "onsite",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "BESTBUY_2019_10K",
+  "page0": 13,
+  "prefix": "sub",
+  "suffix": "lease",
+  "joined": "sublease",
+  "label": "ambiguous",
+  "joined_elsewhere": 9,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "NIKE_2019_10K",
+  "page0": 38,
+  "prefix": "re",
+  "suffix": "measurement",
+  "joined": "remeasurement",
+  "label": "ambiguous",
+  "joined_elsewhere": 2,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "CVSHEALTH_2018_10K",
+  "page0": 223,
+  "prefix": "non",
+  "suffix": "qualified",
+  "joined": "nonqualified",
+  "label": "ambiguous",
+  "joined_elsewhere": 9,
+  "hyphenated_elsewhere": 5
+ },
+ {
+  "doc": "BESTBUY_2017_10K",
+  "page0": 77,
+  "prefix": "semi",
+  "suffix": "annual",
+  "joined": "semiannual",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "BOEING_2022_10K",
+  "page0": 67,
+  "prefix": "non",
+  "suffix": "recurring",
+  "joined": "nonrecurring",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 9
+ },
+ {
+  "doc": "PFIZER_2021_10K",
+  "page0": 15,
+  "prefix": "post",
+  "suffix": "marketing",
+  "joined": "postmarketing",
+  "label": "ambiguous",
+  "joined_elsewhere": 6,
+  "hyphenated_elsewhere": 5
+ },
+ {
+  "doc": "3M_2022_10K",
+  "page0": 76,
+  "prefix": "pre",
+  "suffix": "tax",
+  "joined": "pretax",
+  "label": "ambiguous",
+  "joined_elsewhere": 4,
+  "hyphenated_elsewhere": 43
+ },
+ {
+  "doc": "JPMORGAN_2023Q2_10Q",
+  "page0": 31,
+  "prefix": "non",
+  "suffix": "compensation",
+  "joined": "noncompensation",
+  "label": "ambiguous",
+  "joined_elsewhere": 9,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "AMERICANWATERWORKS_2022_10K",
+  "page0": 74,
+  "prefix": "spin",
+  "suffix": "off",
+  "joined": "spinoff",
+  "label": "ambiguous",
+  "joined_elsewhere": 21,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 201,
+  "prefix": "pre",
+  "suffix": "tax",
+  "joined": "pretax",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 36
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 41,
+  "prefix": "in",
+  "suffix": "line",
+  "joined": "inline",
+  "label": "ambiguous",
+  "joined_elsewhere": 7,
+  "hyphenated_elsewhere": 9
+ },
+ {
+  "doc": "LOCKHEEDMARTIN_2022_10K",
+  "page0": 99,
+  "prefix": "non",
+  "suffix": "performance",
+  "joined": "nonperformance",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "MGMRESORTS_2018_10K",
+  "page0": 60,
+  "prefix": "non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "ambiguous",
+  "joined_elsewhere": 61,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "AMERICANWATERWORKS_2022_10K",
+  "page0": 116,
+  "prefix": "spin",
+  "suffix": "off",
+  "joined": "spinoff",
+  "label": "ambiguous",
+  "joined_elsewhere": 21,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "MGMRESORTS_2018_10K",
+  "page0": 60,
+  "prefix": "non",
+  "suffix": "controlling",
+  "joined": "noncontrolling",
+  "label": "ambiguous",
+  "joined_elsewhere": 61,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "ADOBE_2022_10K",
+  "page0": 65,
+  "prefix": "credit",
+  "suffix": "worthiness",
+  "joined": "creditworthiness",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 161,
+  "prefix": "non",
+  "suffix": "controllable",
+  "joined": "noncontrollable",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 105,
+  "prefix": "non",
+  "suffix": "bank",
+  "joined": "nonbank",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 15
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 31,
+  "prefix": "Non",
+  "suffix": "compliance",
+  "joined": "noncompliance",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "AMERICANEXPRESS_2022_10K",
+  "page0": 189,
+  "prefix": "non",
+  "suffix": "qualified",
+  "joined": "nonqualified",
+  "label": "ambiguous",
+  "joined_elsewhere": 8,
+  "hyphenated_elsewhere": 9
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 39,
+  "prefix": "non",
+  "suffix": "cumulative",
+  "joined": "noncumulative",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 11
+ },
+ {
+  "doc": "JOHNSON_JOHNSON_2022_10K",
+  "page0": 90,
+  "prefix": "multi",
+  "suffix": "district",
+  "joined": "multidistrict",
+  "label": "ambiguous",
+  "joined_elsewhere": 2,
+  "hyphenated_elsewhere": 11
+ },
+ {
+  "doc": "WALMART_2018_10K",
+  "page0": 149,
+  "prefix": "pre",
+  "suffix": "tax",
+  "joined": "pretax",
+  "label": "ambiguous",
+  "joined_elsewhere": 2,
+  "hyphenated_elsewhere": 13
+ },
+ {
+  "doc": "AMERICANWATERWORKS_2022_10K",
+  "page0": 223,
+  "prefix": "re",
+  "suffix": "employed",
+  "joined": "reemployed",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "WALMART_2018_10K",
+  "page0": 177,
+  "prefix": "sub",
+  "suffix": "plans",
+  "joined": "subplans",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 5
+ },
+ {
+  "doc": "CVSHEALTH_2022_10K",
+  "page0": 93,
+  "prefix": "non",
+  "suffix": "participating",
+  "joined": "nonparticipating",
+  "label": "ambiguous",
+  "joined_elsewhere": 2,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 94,
+  "prefix": "non",
+  "suffix": "recurring",
+  "joined": "nonrecurring",
+  "label": "ambiguous",
+  "joined_elsewhere": 9,
+  "hyphenated_elsewhere": 2
+ },
+ {
+  "doc": "NIKE_2018_10K",
+  "page0": 34,
+  "prefix": "re",
+  "suffix": "measurement",
+  "joined": "remeasurement",
+  "label": "ambiguous",
+  "joined_elsewhere": 4,
+  "hyphenated_elsewhere": 10
+ },
+ {
+  "doc": "NETFLIX_2015_10K",
+  "page0": 27,
+  "prefix": "Non",
+  "suffix": "current",
+  "joined": "noncurrent",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 22
+ },
+ {
+  "doc": "JPMORGAN_2023Q2_10Q",
+  "page0": 160,
+  "prefix": "re",
+  "suffix": "defaults",
+  "joined": "redefaults",
+  "label": "ambiguous",
+  "joined_elsewhere": 4,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 188,
+  "prefix": "pre",
+  "suffix": "tax",
+  "joined": "pretax",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 36
+ },
+ {
+  "doc": "CVSHEALTH_2018_10K",
+  "page0": 219,
+  "prefix": "non",
+  "suffix": "solicitation",
+  "joined": "nonsolicitation",
+  "label": "ambiguous",
+  "joined_elsewhere": 1,
+  "hyphenated_elsewhere": 4
+ },
+ {
+  "doc": "COCACOLA_2017_10K",
+  "page0": 87,
+  "prefix": "non",
+  "suffix": "cash",
+  "joined": "noncash",
+  "label": "ambiguous",
+  "joined_elsewhere": 4,
+  "hyphenated_elsewhere": 1
+ },
+ {
+  "doc": "NIKE_2019_10K",
+  "page0": 38,
+  "prefix": "re",
+  "suffix": "measurement",
+  "joined": "remeasurement",
+  "label": "ambiguous",
+  "joined_elsewhere": 2,
+  "hyphenated_elsewhere": 6
+ },
+ {
+  "doc": "NIKE_2023_10K",
+  "page0": 33,
+  "prefix": "in",
+  "suffix": "line",
+  "joined": "inline",
+  "label": "ambiguous",
+  "joined_elsewhere": 8,
+  "hyphenated_elsewhere": 3
+ },
+ {
+  "doc": "3M_2018_10K",
+  "page0": 51,
+  "prefix": "pre",
+  "suffix": "tax",
+  "joined": "pretax",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 48
+ },
+ {
+  "doc": "AMERICANWATERWORKS_2021_10K",
+  "page0": 75,
+  "prefix": "re",
+  "suffix": "measurement",
+  "joined": "remeasurement",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 5
+ },
+ {
+  "doc": "BOEING_2022_10K",
+  "page0": 12,
+  "prefix": "non",
+  "suffix": "recurring",
+  "joined": "nonrecurring",
+  "label": "ambiguous",
+  "joined_elsewhere": 3,
+  "hyphenated_elsewhere": 9
+ },
+ {
+  "doc": "BOEING_2018_10K",
+  "page0": 65,
+  "prefix": "non",
+  "suffix": "strategic",
+  "joined": "nonstrategic",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BESTBUY_2023_10K",
+  "page0": 11,
+  "prefix": "vendor",
+  "suffix": "focused",
+  "joined": "vendorfocused",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "COSTCO_2021_10K",
+  "page0": 48,
+  "prefix": "likely",
+  "suffix": "than",
+  "joined": "likelythan",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "Pfizer_2023Q2_10Q",
+  "page0": 50,
+  "prefix": "product",
+  "suffix": "pipeline",
+  "joined": "productpipeline",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "CVSHEALTH_2018_10K",
+  "page0": 7,
+  "prefix": "corporate",
+  "suffix": "sponsored",
+  "joined": "corporatesponsored",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "ACTIVISIONBLIZZARD_2019_10K",
+  "page0": 187,
+  "prefix": "then",
+  "suffix": "applicable",
+  "joined": "thenapplicable",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "LOCKHEEDMARTIN_2020_10K",
+  "page0": 59,
+  "prefix": "per",
+  "suffix": "and",
+  "joined": "perand",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "NIKE_2018_10K",
+  "page0": 53,
+  "prefix": "three",
+  "suffix": "level",
+  "joined": "threelevel",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "COCACOLA_2017_10K",
+  "page0": 17,
+  "prefix": "lower",
+  "suffix": "priced",
+  "joined": "lowerpriced",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "CVSHEALTH_2022_10K",
+  "page0": 161,
+  "prefix": "union",
+  "suffix": "represented",
+  "joined": "unionrepresented",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "GENERALMILLS_2022_10K",
+  "page0": 82,
+  "prefix": "non",
+  "suffix": "consolidated",
+  "joined": "nonconsolidated",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "3M_2022_10K",
+  "page0": 56,
+  "prefix": "anti",
+  "suffix": "dilutive",
+  "joined": "antidilutive",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BESTBUY_2017_10K",
+  "page0": 21,
+  "prefix": "well",
+  "suffix": "being",
+  "joined": "wellbeing",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 167,
+  "prefix": "post",
+  "suffix": "modification",
+  "joined": "postmodification",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "MGMRESORTS_2020_10K",
+  "page0": 149,
+  "prefix": "forty",
+  "suffix": "five",
+  "joined": "fortyfive",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022Q2_10Q",
+  "page0": 182,
+  "prefix": "to",
+  "suffix": "day",
+  "joined": "today",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "NIKE_2023_10K",
+  "page0": 52,
+  "prefix": "rate",
+  "suffix": "sensitive",
+  "joined": "ratesensitive",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "NETFLIX_2015_10K",
+  "page0": 30,
+  "prefix": "then",
+  "suffix": "prevailing",
+  "joined": "thenprevailing",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 88,
+  "prefix": "price",
+  "suffix": "based",
+  "joined": "pricebased",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AMERICANEXPRESS_2022_10K",
+  "page0": 191,
+  "prefix": "pre",
+  "suffix": "existing",
+  "joined": "preexisting",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "VERIZON_2022_10K",
+  "page0": 10,
+  "prefix": "state",
+  "suffix": "wide",
+  "joined": "statewide",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "MGMRESORTS_2018_10K",
+  "page0": 13,
+  "prefix": "cross",
+  "suffix": "collateralized",
+  "joined": "crosscollateralized",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "PEPSICO_2021_10K",
+  "page0": 33,
+  "prefix": "away",
+  "suffix": "from",
+  "joined": "awayfrom",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "PFIZER_2021_10K",
+  "page0": 106,
+  "prefix": "of",
+  "suffix": "concept",
+  "joined": "ofconcept",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "VERIZON_2021_10K",
+  "page0": 11,
+  "prefix": "broadband",
+  "suffix": "commitment",
+  "joined": "broadbandcommitment",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "ADOBE_2022_10K",
+  "page0": 37,
+  "prefix": "community",
+  "suffix": "based",
+  "joined": "communitybased",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2023Q2_10Q",
+  "page0": 105,
+  "prefix": "to",
+  "suffix": "period",
+  "joined": "toperiod",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "VERIZON_2021_10K",
+  "page0": 66,
+  "prefix": "six",
+  "suffix": "year",
+  "joined": "sixyear",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "MICROSOFT_2023_10K",
+  "page0": 17,
+  "prefix": "of",
+  "suffix": "the",
+  "joined": "ofthe",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 27,
+  "prefix": "previously",
+  "suffix": "correlated",
+  "joined": "previouslycorrelated",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 91,
+  "prefix": "top",
+  "suffix": "tier",
+  "joined": "toptier",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 96,
+  "prefix": "top",
+  "suffix": "tier",
+  "joined": "toptier",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 29,
+  "prefix": "non",
+  "suffix": "depository",
+  "joined": "nondepository",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AMD_2022_10K",
+  "page0": 6,
+  "prefix": "computationally",
+  "suffix": "intensive",
+  "joined": "computationallyintensive",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "KRAFTHEINZ_2019_10K",
+  "page0": 136,
+  "prefix": "Company",
+  "suffix": "provided",
+  "joined": "companyprovided",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "PEPSICO_2023_8K_dated-2023-05-30",
+  "page0": 39,
+  "prefix": "then",
+  "suffix": "removed",
+  "joined": "thenremoved",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 98,
+  "prefix": "entity",
+  "suffix": "specific",
+  "joined": "entityspecific",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 46,
+  "prefix": "infra",
+  "suffix": "marginal",
+  "joined": "inframarginal",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "COCACOLA_2021_10K",
+  "page0": 21,
+  "prefix": "anti",
+  "suffix": "corruption",
+  "joined": "anticorruption",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 62,
+  "prefix": "in",
+  "suffix": "tariffs",
+  "joined": "intariffs",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "CORNING_2020_10K",
+  "page0": 85,
+  "prefix": "write",
+  "suffix": "down",
+  "joined": "writedown",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022_10K",
+  "page0": 353,
+  "prefix": "Chase",
+  "suffix": "sponsored",
+  "joined": "chasesponsored",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BLOCK_2020_10K",
+  "page0": 25,
+  "prefix": "non",
+  "suffix": "payment",
+  "joined": "nonpayment",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AMERICANEXPRESS_2022_10K",
+  "page0": 30,
+  "prefix": "lesser",
+  "suffix": "developed",
+  "joined": "lesserdeveloped",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2021Q1_10Q",
+  "page0": 169,
+  "prefix": "capital",
+  "suffix": "raising",
+  "joined": "capitalraising",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "NIKE_2021_10K",
+  "page0": 11,
+  "prefix": "non",
+  "suffix": "public",
+  "joined": "nonpublic",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "ADOBE_2022_10K",
+  "page0": 23,
+  "prefix": "state",
+  "suffix": "sponsored",
+  "joined": "statesponsored",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AMD_2015_10K",
+  "page0": 61,
+  "prefix": "two",
+  "suffix": "step",
+  "joined": "twostep",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "3M_2018_10K",
+  "page0": 42,
+  "prefix": "AA",
+  "suffix": "credit",
+  "joined": "aacredit",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "NETFLIX_2015_10K",
+  "page0": 46,
+  "prefix": "in",
+  "suffix": "home",
+  "joined": "inhome",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "MGMRESORTS_2022Q4_EARNINGS",
+  "page0": 6,
+  "prefix": "and",
+  "suffix": "presentations",
+  "joined": "andpresentations",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AMD_2015_10K",
+  "page0": 11,
+  "prefix": "per",
+  "suffix": "watt",
+  "joined": "perwatt",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022Q2_10Q",
+  "page0": 162,
+  "prefix": "nondividend",
+  "suffix": "earning",
+  "joined": "nondividendearning",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "PAYPAL_2022_10K",
+  "page0": 75,
+  "prefix": "pay",
+  "suffix": "per",
+  "joined": "payper",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "ADOBE_2016_10K",
+  "page0": 13,
+  "prefix": "XML",
+  "suffix": "based",
+  "joined": "xmlbased",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "AES_2022_10K",
+  "page0": 70,
+  "prefix": "case",
+  "suffix": "by",
+  "joined": "caseby",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022Q2_10Q",
+  "page0": 188,
+  "prefix": "capital",
+  "suffix": "raising",
+  "joined": "capitalraising",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "BESTBUY_2019_10K",
+  "page0": 67,
+  "prefix": "equity",
+  "suffix": "based",
+  "joined": "equitybased",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "CVSHEALTH_2022_10K",
+  "page0": 20,
+  "prefix": "state",
+  "suffix": "and",
+  "joined": "stateand",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ },
+ {
+  "doc": "JPMORGAN_2022Q2_10Q",
+  "page0": 50,
+  "prefix": "short",
+  "suffix": "and",
+  "joined": "shortand",
+  "label": "unknown",
+  "joined_elsewhere": 0,
+  "hyphenated_elsewhere": 0
+ }
+]

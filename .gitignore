@@ -37,3 +37,6 @@ benchmarks/data/
 # H2H prep bundle staging (curated copies live in benchmarks/h2h/)
 h2h_files/
 files.zip
+
+# H2H tiktoken cache (prefetched; see benchmarks/h2h/README.md)
+benchmarks/h2h/.tiktoken_cache/

@@ -1,0 +1,54 @@
+# H2H benchmark harness
+
+Head-to-head gate: supachunk vs. real, vendor-maintained RAG assembly
+pipelines. The contract is [SPEC.md](./SPEC.md) (gate spec r1) plus
+[prep/SPEC_ADDENDUM.md](./prep/SPEC_ADDENDUM.md) (findings A1–A7 from data
+prep, including the conservative-dehyphenation fix that landed as T2b).
+`prep/` is the verbatim prep-bundle: pinned corpus manifests, re-runnable
+audit/candidate scripts and their outputs (gold *candidates* only — no gold
+questions exist yet; authoring is T3 with human review).
+
+## Layout
+
+```
+SPEC.md  prep/              # the contract and the prep bundle
+configs/protocol.yaml       # budgets, margin, alpha, seeds, tokenizer (frozen at P3)
+configs/arms/<arm>.yaml     # per-arm tuning grids (≤ 24 configs; T5/T6)
+docs/arm_fidelity.md        # vendor-usage fidelity + every deviation (review before P3)
+h2h/                        # the harness package (arm-agnostic core + arms/)
+gold/                       # gold sets + SEALED.json hashes (T3; immutable after seal)
+tests/                      # harness unit tests: no network, no models, no Docker
+results/                    # env.json, tune/, test_r1/ (immutable after the run)
+```
+
+## Setup
+
+Python ≥ 3.11. From the repo root:
+
+```bash
+pip install --group h2h            # exact pins; lockfile: requirements.lock
+python benchmarks/h2h/h2h/run.py prefetch-tiktoken   # one-time, needs network
+python benchmarks/h2h/h2h/run.py env                 # writes results/env.json, verifies pins
+```
+
+The tiktoken `cl100k_base` encoding caches into `benchmarks/h2h/.tiktoken_cache`
+(gitignored). Harness tests and offline runs set `TIKTOKEN_CACHE_DIR` to that
+path; CI must restore or prefetch it (T12).
+
+## Checks
+
+```bash
+pytest benchmarks/h2h/tests -q                 # harness unit tests (offline)
+ruff check benchmarks/h2h && ruff format --check benchmarks/h2h
+mypy --strict --python-version 3.12 benchmarks/h2h/h2h   # harness needs 3.11+ (tomllib)
+```
+
+## Integrity rules (short form — SPEC section 12 governs)
+
+- No arm-specific code outside the `Arm` interface; metrics/packer/stats stay
+  arm-agnostic.
+- TEST gold and TEST results stay unopened until P4; hashes are checked, not read.
+- Every deviation from vendor docs goes in `docs/arm_fidelity.md` before the freeze.
+- No metric or scorer changes after DEV exploration without a written rationale
+  recorded before TEST.
+- Every reported number comes from `report.py`.

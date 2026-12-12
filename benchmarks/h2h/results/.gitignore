@@ -1,0 +1,3 @@
+# Written by runs; only env.json and sealed test results get committed deliberately.
+*
+!.gitignore

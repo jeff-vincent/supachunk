@@ -1,0 +1,27 @@
+{
+  "strata_tokenizer": "approx-4char (recompute with tiktoken in the harness)",
+  "test-prose-a": {
+    "docs": 180,
+    "words": 266521,
+    "candidates_total": 5634,
+    "by_kind": {
+      "single": 4867,
+      "straddle": 692,
+      "distractor": 75
+    },
+    "picked": 220,
+    "picked_docs": 114
+  },
+  "test-prose-b": {
+    "docs": 101,
+    "words": 161237,
+    "candidates_total": 4078,
+    "by_kind": {
+      "single": 3426,
+      "straddle": 450,
+      "distractor": 202
+    },
+    "picked": 219,
+    "picked_docs": 84
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "generated": "2026-12-11",
+  "financebench": {"repo": "https://github.com/patronus-ai/financebench", "commit": "cc39aeb4afdf33909ee1412188bf89035950c2eb", "commit_date": "2024-12-03",
+    "files": ["data/financebench_open_source.jsonl", "data/financebench_document_information.jsonl", "pdfs/<doc_name>.pdf (84 referenced of 368)"],
+    "license_note": "No LICENSE file at repo root (checked). Dataset card reportedly CC BY-NC 4.0. Treat as non-commercial; fetch by script, do not redistribute PDFs.",
+    "schema_note": "Evidence entries use keys doc_name, evidence_page_num, evidence_text, evidence_text_full_page (NOT evidence_doc_name). Question id key: financebench_id (string)."},
+  "k8s_docs": {"repo": "https://github.com/kubernetes/website", "commit": "8a1d8004bb13cdff2193739d6fe8fb1eab850c71", "commit_date": "2026-12-11",
+    "path": "content/en/docs/concepts", "license": "CC BY 4.0 (root LICENSE reads 'Attribution 4.0 International')", "md_files": 189, "docs_after_normalization": 180},
+  "rust_book": {"repo": "https://github.com/rust-lang/book", "commit": "c976903459e37407cfa6964530ea3469957b3549", "commit_date": "2026-11-25",
+    "path": "src (mdBook source only; exclude first-edition, second-edition, 2018-edition, nostarch)", "license": "MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE)", "md_files": 112, "docs_after_normalization": 101},
+  "acl_anthology_metadata": {"repo": "https://github.com/acl-org/acl-anthology", "commit": "210a43ee64016b45011ce2e965c1751ca7b20ed1", "commit_date": "2026-12-07",
+    "license": "ACL-sponsored materials from 2016 onward: CC BY 4.0. Third-party material hosted in the Anthology (e.g., COLING, LREC) keeps its original copyright; candidates are limited to ACL/EMNLP/NAACL volumes.",
+    "excluded_dev_ids": ["N19-1423", "2020.acl-main.703", "D19-1410"]},
+  "verified_vendor_versions_2026-12-11": {"llama-index-core": "0.14.26", "langchain-classic": "1.1.0", "langchain-core": "1.9.4", "langchain-text-splitters": "1.2.0",
+    "docling-core": "2.110.0", "semchunk": "3.2.5", "transformers": "5.27.1", "tiktoken": "0.14.0", "pymupdf": "2.2", "pypdf": "6.17.0", "numpy": "2.5.4",
+    "not_verified": ["docling (full converter; needs HF model downloads)", "sentence-transformers / torch", "voyage-4-nano weights"]},
+  "verified_imports": {
+    "llama_index.core.node_parser": ["SentenceWindowNodeParser", "HierarchicalNodeParser", "get_leaf_nodes"],
+    "llama_index.core.postprocessor": ["MetadataReplacementPostProcessor"],
+    "llama_index.core.retrievers": ["AutoMergingRetriever"],
+    "llama_index.core.vector_stores": ["SimpleVectorStore"],
+    "langchain_classic.retrievers": ["ParentDocumentRetriever"],
+    "langchain_core.vectorstores": ["InMemoryVectorStore"],
+    "langchain_text_splitters": ["RecursiveCharacterTextSplitter"],
+    "docling_core.transforms.chunker.hybrid_chunker": ["HybridChunker"]},
+  "verified_signatures": {
+    "SentenceWindowNodeParser.from_defaults": "(sentence_splitter=None, window_size=3, window_metadata_key='window', original_text_metadata_key='original_text', include_metadata=True, include_prev_next_rel=True, ...)",
+    "HierarchicalNodeParser.from_defaults": "(chunk_sizes=None, chunk_overlap=20, ...)",
+    "AutoMergingRetriever.__init__": "(vector_retriever: VectorIndexRetriever, storage_context: StorageContext, simple_ratio_thresh=0.5, verbose=False, ...)",
+    "MetadataReplacementPostProcessor.__init__": "(target_metadata_key: str)",
+    "ParentDocumentRetriever fields": ["vectorstore", "byte_store", "docstore", "id_key", "search_kwargs", "search_type", "child_splitter", "parent_splitter", "child_metadata_fields"],
+    "HybridChunker fields": ["delim", "tokenizer", "repeat_table_header", "merge_peers", "omit_header_on_overflow", "serializer_provider", "always_emit_headings"]}
+}

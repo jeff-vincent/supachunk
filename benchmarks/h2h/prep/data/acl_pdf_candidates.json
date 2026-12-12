@@ -1,0 +1,194 @@
+[
+ {
+  "id": "2021.emnlp-main.206",
+  "title": "Treasures Outside Contexts: Improving Event Detection via Global Statistics",
+  "venue": "2021.emnlp-main",
+  "pages_field": "2625\u20132635",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.emnlp-main.206.pdf"
+ },
+ {
+  "id": "2021.acl-long.524",
+  "title": "Metaphor Generation with Conceptual Mappings",
+  "venue": "2021.acl-long",
+  "pages_field": "6724\u20136736",
+  "n_pages": 13,
+  "url": "https://aclanthology.org/2021.acl-long.524.pdf"
+ },
+ {
+  "id": "2021.emnlp-main.511",
+  "title": "Improving Stance Detection with Multi-Dataset Learning and Knowledge Distillation",
+  "venue": "2021.emnlp-main",
+  "pages_field": "6332\u20136345",
+  "n_pages": 14,
+  "url": "https://aclanthology.org/2021.emnlp-main.511.pdf"
+ },
+ {
+  "id": "2021.acl-long.175",
+  "title": "SMURF: SeMantic and linguistic UndeRstanding Fusion for Caption Evaluation via Typicality Analysis",
+  "venue": "2021.acl-long",
+  "pages_field": "2250\u20132260",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.acl-long.175.pdf"
+ },
+ {
+  "id": "2021.naacl-main.183",
+  "title": "Lifelong Learning of Hate Speech Classification on Social Media",
+  "venue": "2021.naacl-main",
+  "pages_field": "2304\u20132314",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.naacl-main.183.pdf"
+ },
+ {
+  "id": "2021.naacl-main.211",
+  "title": "Unified Pre-training for Program Understanding and Generation",
+  "venue": "2021.naacl-main",
+  "pages_field": "2655\u20132668",
+  "n_pages": 14,
+  "url": "https://aclanthology.org/2021.naacl-main.211.pdf"
+ },
+ {
+  "id": "2021.emnlp-main.539",
+  "title": "Levenshtein Training for Word-level Quality Estimation",
+  "venue": "2021.emnlp-main",
+  "pages_field": "6724\u20136733",
+  "n_pages": 10,
+  "url": "https://aclanthology.org/2021.emnlp-main.539.pdf"
+ },
+ {
+  "id": "2021.naacl-main.48",
+  "title": "Implicitly Abusive Language \u2013 What does it actually look like and why are we not getting there?",
+  "venue": "2021.naacl-main",
+  "pages_field": "576\u2013587",
+  "n_pages": 12,
+  "url": "https://aclanthology.org/2021.naacl-main.48.pdf"
+ },
+ {
+  "id": "2021.naacl-main.169",
+  "title": "WRIME: A New Dataset for Emotional Intensity Estimation with Subjective and Objective Annotations",
+  "venue": "2021.naacl-main",
+  "pages_field": "2095\u20132104",
+  "n_pages": 10,
+  "url": "https://aclanthology.org/2021.naacl-main.169.pdf"
+ },
+ {
+  "id": "2021.emnlp-main.89",
+  "title": "We\u2019ve had this conversation before: A Novel Approach to Measuring Dialog Similarity",
+  "venue": "2021.emnlp-main",
+  "pages_field": "1169\u20131177",
+  "n_pages": 9,
+  "url": "https://aclanthology.org/2021.emnlp-main.89.pdf"
+ },
+ {
+  "id": "2021.acl-long.418",
+  "title": "Enabling Lightweight Fine-tuning for Pre-trained Language Model Compression based on Matrix Product Operators",
+  "venue": "2021.acl-long",
+  "pages_field": "5388\u20135398",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.acl-long.418.pdf"
+ },
+ {
+  "id": "2021.acl-long.301",
+  "title": "A Neural Model for Joint Document and Snippet Ranking in Question Answering for Large Document Collections",
+  "venue": "2021.acl-long",
+  "pages_field": "3896\u20133907",
+  "n_pages": 12,
+  "url": "https://aclanthology.org/2021.acl-long.301.pdf"
+ },
+ {
+  "id": "2021.naacl-main.15",
+  "title": "Data Filtering using Cross-Lingual Word Embeddings",
+  "venue": "2021.naacl-main",
+  "pages_field": "162\u2013172",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.naacl-main.15.pdf"
+ },
+ {
+  "id": "2021.emnlp-main.625",
+  "title": "A Semantic Filter Based on Relations for Knowledge Graph Completion",
+  "venue": "2021.emnlp-main",
+  "pages_field": "7920\u20137929",
+  "n_pages": 10,
+  "url": "https://aclanthology.org/2021.emnlp-main.625.pdf"
+ },
+ {
+  "id": "2021.acl-long.35",
+  "title": "DESCGEN: A Distantly Supervised Datasetfor Generating Entity Descriptions",
+  "venue": "2021.acl-long",
+  "pages_field": "415\u2013427",
+  "n_pages": 13,
+  "url": "https://aclanthology.org/2021.acl-long.35.pdf"
+ },
+ {
+  "id": "2021.acl-long.11",
+  "title": "Conversations Are Not Flat: Modeling the Dynamic Information Flow across Dialogue Utterances",
+  "venue": "2021.acl-long",
+  "pages_field": "128\u2013138",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.acl-long.11.pdf"
+ },
+ {
+  "id": "2021.emnlp-main.459",
+  "title": "Model Selection for Cross-lingual Transfer",
+  "venue": "2021.emnlp-main",
+  "pages_field": "5675\u20135687",
+  "n_pages": 13,
+  "url": "https://aclanthology.org/2021.emnlp-main.459.pdf"
+ },
+ {
+  "id": "2021.naacl-main.152",
+  "title": "SPLAT: Speech-Language Joint Pre-Training for Spoken Language Understanding",
+  "venue": "2021.naacl-main",
+  "pages_field": "1897\u20131907",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.naacl-main.152.pdf"
+ },
+ {
+  "id": "2021.emnlp-main.768",
+  "title": "Meta Distant Transfer Learning for Pre-trained Language Models",
+  "venue": "2021.emnlp-main",
+  "pages_field": "9742\u20139752",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.emnlp-main.768.pdf"
+ },
+ {
+  "id": "2021.acl-long.220",
+  "title": "OntoED: Low-resource Event Detection with Ontology Embedding",
+  "venue": "2021.acl-long",
+  "pages_field": "2828\u20132839",
+  "n_pages": 12,
+  "url": "https://aclanthology.org/2021.acl-long.220.pdf"
+ },
+ {
+  "id": "2021.emnlp-main.518",
+  "title": "NDH-Full: Learning and Evaluating Navigational Agents on Full-Length Dialogue",
+  "venue": "2021.emnlp-main",
+  "pages_field": "6432\u20136442",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.emnlp-main.518.pdf"
+ },
+ {
+  "id": "2021.naacl-main.175",
+  "title": "Automatic Classification of Neutralization Techniques in the Narrative of Climate Change Scepticism",
+  "venue": "2021.naacl-main",
+  "pages_field": "2167\u20132175",
+  "n_pages": 9,
+  "url": "https://aclanthology.org/2021.naacl-main.175.pdf"
+ },
+ {
+  "id": "2021.naacl-main.275",
+  "title": "Multi-Style Transfer with Discriminative Feedback on Disjoint Corpus",
+  "venue": "2021.naacl-main",
+  "pages_field": "3500\u20133510",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.naacl-main.275.pdf"
+ },
+ {
+  "id": "2021.acl-long.361",
+  "title": "Element Intervention for Open Relation Extraction",
+  "venue": "2021.acl-long",
+  "pages_field": "4683\u20134693",
+  "n_pages": 11,
+  "url": "https://aclanthology.org/2021.acl-long.361.pdf"
+ }
+]

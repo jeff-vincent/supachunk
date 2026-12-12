@@ -1,0 +1,31 @@
+{
+  "n_questions": 150,
+  "n_evidence": 189,
+  "n_docs": 84,
+  "page_offset_votes(best_idx-minus-page_num)": {
+    "0": 189
+  },
+  "strict_containment_pct": {
+    "pymupdf": 65.1,
+    "pypdf": 53.4
+  },
+  "soft_cov>=0.8_pct": {
+    "pymupdf": 97.4,
+    "pypdf": 96.3
+  },
+  "soft_cov_median": {
+    "pymupdf": 1.0,
+    "pypdf": 1.0
+  },
+  "evidence_median_tokens": 216,
+  "evidence_digit_ratio_median": 0.43,
+  "evidence_gt_300_tokens_pct": 25.9,
+  "scan": {
+    "pages": 12013,
+    "nonblank_lines": 715007,
+    "hyphenated_linebreaks": 1780,
+    "per_1000_lines": 2.49,
+    "page_spanning_sentence_candidates": 1229,
+    "two_column_pages_heuristic": 319
+  }
+}
