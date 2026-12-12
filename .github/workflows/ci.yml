@@ -90,3 +90,23 @@ jobs:
         run: python -m pip install -e . --group backends
       - name: Pytest (full matrix of stores and adapters)
         run: pytest -q
+
+  h2h-harness:
+    name: H2H harness (unit tests, offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install harness group (exact pins)
+        run: python -m pip install -e . --group h2h --group dev
+      - name: Prefetch tiktoken encoding (tests themselves stay offline)
+        run: python benchmarks/h2h/h2h/run.py prefetch-tiktoken
+      - name: Lint and type-check the harness
+        run: |
+          ruff check benchmarks/h2h
+          ruff format --check benchmarks/h2h
+          mypy --strict --python-version 3.12 benchmarks/h2h/h2h
+      - name: Harness unit tests (no network, no models, no Docker)
+        run: pytest benchmarks/h2h/tests -q

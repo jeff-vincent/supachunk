@@ -43,6 +43,18 @@ ruff check benchmarks/h2h && ruff format --check benchmarks/h2h
 mypy --strict --python-version 3.12 benchmarks/h2h/h2h   # harness needs 3.11+ (tomllib)
 ```
 
+CI runs exactly these (the `h2h-harness` job): no network in tests, no model
+downloads, no Docker. Heavyweight runs are manual:
+
+```bash
+# All nine arms end to end on dev-fastapi (needs the local embedding model):
+H2H_DEV_ARMS=1 pytest benchmarks/h2h/tests/test_arms_dev_corpus.py -q -s
+# FinanceBench evidence-reproducibility audit (needs the fetched corpus):
+python benchmarks/h2h/h2h/run.py financebench-dryrun benchmarks/data/financebench
+# Sealed TEST phase (refuses to run unless tagged, sealed and fresh):
+python benchmarks/h2h/h2h/run.py test --revision r1
+```
+
 ## Gold authoring (T3)
 
 ```bash
