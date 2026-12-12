@@ -95,16 +95,37 @@ def cmd_prefetch_tiktoken() -> int:
     return 0
 
 
+def cmd_financebench_dryrun(repo: str, max_docs: int | None) -> int:
+    """T2 acceptance: counts + per-parser evidence reproducibility report."""
+    from h2h.corpora.financebench import dry_run
+
+    report = dry_run(Path(repo), max_docs=max_docs)
+    out = H2H_ROOT / "results" / "financebench_dryrun.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+    print(f"wrote {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="h2h.run")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("env", help="write results/env.json and verify pins")
     sub.add_parser("prefetch-tiktoken", help="cache the cl100k_base encoding for offline runs")
+    fb = sub.add_parser(
+        "financebench-dryrun",
+        help="report question/PDF counts and per-parser evidence reproducibility",
+    )
+    fb.add_argument("repo", help="FinanceBench checkout (prep/scripts/fetch_financebench.py)")
+    fb.add_argument("--max-docs", type=int, default=None, help="limit PDFs scanned (smoke runs)")
     args = parser.parse_args(argv)
     if args.command == "env":
         return cmd_env()
     if args.command == "prefetch-tiktoken":
         return cmd_prefetch_tiktoken()
+    if args.command == "financebench-dryrun":
+        return cmd_financebench_dryrun(args.repo, args.max_docs)
     raise AssertionError(args.command)
 
 
