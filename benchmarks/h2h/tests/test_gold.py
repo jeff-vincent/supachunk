@@ -203,7 +203,7 @@ def test_draft_items_validates_and_tags(tmp_path: Path) -> None:
 
 
 def test_draft_rejects_leaky_or_unparseable() -> None:
-    def leaky(model: str, prompt: str) -> str:
+    def always_leaky(model: str, prompt: str) -> str:
         return json.dumps(
             {
                 "query": "When does each scheduling cycle scores feasible nodes run?",
@@ -211,11 +211,48 @@ def test_draft_rejects_leaky_or_unparseable() -> None:
             }
         )
 
-    drafts, rejects = draft_items([CANDIDATE], CachedLLM(leaky), "m", DOCS)
+    drafts, rejects = draft_items([CANDIDATE], CachedLLM(always_leaky), "m", DOCS)
     assert drafts == [] and "6-gram" in rejects[0]["reason"]
 
-    drafts, rejects = draft_items([CANDIDATE], CachedLLM(lambda m, p: "not json"), "m", DOCS)
+    drafts, rejects = draft_items(
+        [CANDIDATE], CachedLLM(lambda m, p: "not json"), "m", DOCS, max_repairs=0
+    )
     assert drafts == [] and "unparseable" in rejects[0]["reason"]
+
+
+def test_draft_repair_retry_fixes_leaky_query() -> None:
+    def leaky_then_clean(model: str, prompt: str) -> str:
+        if "rejected" in prompt:  # the repair prompt names the violation
+            assert "6-gram" in prompt
+            return json.dumps(
+                {"query": "How does node selection conclude?", "answer": "Highest score wins"}
+            )
+        return json.dumps(
+            {
+                "query": "When does each scheduling cycle scores feasible nodes run?",
+                "answer": "x",
+            }
+        )
+
+    llm = CachedLLM(leaky_then_clean)
+    drafts, rejects = draft_items([CANDIDATE], llm, "m", DOCS)
+    assert rejects == [] and len(drafts) == 1
+    assert drafts[0].query == "How does node selection conclude?"
+    assert llm.calls_made == 2  # one repair round
+
+
+def test_draft_does_not_retry_unrepairable_evidence_failures() -> None:
+    bad_candidate = dict(CANDIDATE, evidence="text that is not in the source document")
+
+    calls = []
+
+    def count(model: str, prompt: str) -> str:
+        calls.append(prompt)
+        return json.dumps({"query": "A clean unrelated question?", "answer": "yes"})
+
+    drafts, rejects = draft_items([bad_candidate], CachedLLM(count), "m", DOCS)
+    assert drafts == [] and "not found verbatim" in rejects[0]["reason"]
+    assert len(calls) == 1  # rephrasing cannot fix missing evidence
 
 
 def test_parse_draft_response_tolerates_wrapping() -> None:

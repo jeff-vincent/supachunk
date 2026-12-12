@@ -55,6 +55,14 @@ def parse_draft_response(completion: str) -> tuple[str, str]:
     return str(parsed["query"]), str(parsed["answer"])
 
 
+REPAIR_SUFFIX = (
+    "\n\nYour previous draft was rejected: {reason}\n"
+    "Write a new question and answer fixing this. Paraphrase — never reuse "
+    "6 consecutive words of the EVIDENCE — and keep the answer under 25 words.\n"
+    'Reply with exactly one JSON object: {{"query": "...", "answer": "..."}}'
+)
+
+
 def draft_items(
     candidates: list[dict[str, Any]],
     llm: CachedLLM,
@@ -62,49 +70,77 @@ def draft_items(
     doc_texts: Mapping[str, str],
     *,
     split: str = "test",
+    max_repairs: int = 1,
 ) -> tuple[list[GoldItem], list[dict[str, Any]]]:
-    """Draft one item per candidate; returns (drafts, rejects-with-reasons)."""
+    """Draft one item per candidate; returns (drafts, rejects-with-reasons).
+
+    A draft failing validation on *query/answer* grounds (6-gram leakage,
+    answer length) gets ``max_repairs`` retries with the violation named.
+    Evidence-level failures (not verbatim in the source) are not repairable
+    by rephrasing and reject immediately.
+    """
     drafts: list[GoldItem] = []
     rejects: list[dict[str, Any]] = []
     for candidate in candidates:
-        completion = llm.complete("draft", model_id, build_prompt(candidate))
-        try:
-            query, answer = parse_draft_response(completion)
-        except (ValueError, KeyError, json.JSONDecodeError) as exc:
-            rejects.append({"candidate": candidate["id"], "reason": f"unparseable: {exc}"})
-            continue
-        evidence_text = candidate["evidence"]
-        pages = candidate.get("pages")
-        item = GoldItem(
-            id=f"{candidate['corpus']}-{candidate['id']}",
-            corpus=candidate["corpus"],
-            doc_id=candidate["doc_id"],
-            query=query,
-            answer=answer,
-            evidence=[
-                Evidence(
-                    doc_id=candidate["doc_id"],
-                    text=evidence_text,
-                    page=pages[0] if pages else None,
-                )
-            ],
-            strata=tag_strata(
-                evidence_text,
-                doc_texts.get(candidate["doc_id"], ""),
-                evidence_pages=pages,
-                distractor_values=candidate.get("distractor_value_hints", []),
-            ),
-            distractor_values=list(candidate.get("distractor_value_hints", [])),
-            split=split,
-            author="llm+human",
-            reviewed=False,
-        )
-        errors = validate_item(item, doc_texts)
-        if errors:
+        base_prompt = build_prompt(candidate)
+        prompt = base_prompt
+        item: GoldItem | None = None
+        errors: list[str] = []
+        for _attempt in range(1 + max_repairs):
+            completion = llm.complete("draft", model_id, prompt)
+            try:
+                query, answer = parse_draft_response(completion)
+            except (ValueError, KeyError, json.JSONDecodeError) as exc:
+                errors = [f"unparseable: {exc}"]
+                prompt = base_prompt + REPAIR_SUFFIX.format(reason="reply was not a JSON object")
+                continue
+            item = _build_item(candidate, query, answer, doc_texts, split)
+            errors = validate_item(item, doc_texts)
+            if not errors:
+                break
+            if any("not found verbatim" in e or "unknown doc_id" in e for e in errors):
+                break  # not repairable by rephrasing
+            prompt = base_prompt + REPAIR_SUFFIX.format(reason="; ".join(errors))
+        if item is not None and not errors:
+            drafts.append(item)
+        else:
             rejects.append({"candidate": candidate["id"], "reason": "; ".join(errors)})
-            continue
-        drafts.append(item)
     return drafts, rejects
+
+
+def _build_item(
+    candidate: Mapping[str, Any],
+    query: str,
+    answer: str,
+    doc_texts: Mapping[str, str],
+    split: str,
+) -> GoldItem:
+    evidence_text = candidate["evidence"]
+    pages = candidate.get("pages")
+    return GoldItem(
+        id=f"{candidate['corpus']}-{candidate['id']}",
+        corpus=candidate["corpus"],
+        doc_id=candidate["doc_id"],
+        query=query,
+        answer=answer,
+        evidence=[
+            Evidence(
+                doc_id=candidate["doc_id"],
+                text=evidence_text,
+                page=pages[0] if pages else None,
+            )
+        ],
+        strata=tag_strata(
+            evidence_text,
+            doc_texts.get(candidate["doc_id"], ""),
+            evidence_pages=pages,
+            distractor_values=candidate.get("distractor_value_hints", []),
+        ),
+        distractor_values=list(candidate.get("distractor_value_hints", [])),
+        split=split,
+        author="llm+human",
+        reviewed=False,
+    )
 
 
 def _load_candidates(path: Path) -> list[dict[str, Any]]:
