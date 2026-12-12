@@ -24,7 +24,7 @@ import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     import anthropic
@@ -138,5 +138,30 @@ def anthropic_call(*, max_tokens: int = 1024, meter: SpendMeter | None = None) -
         if meter is not None:
             meter.add(response.usage.input_tokens, response.usage.output_tokens)
         return "".join(block.text for block in response.content if block.type == "text")
+
+    return call
+
+
+def openai_call(*, max_tokens: int = 1024, meter: SpendMeter | None = None) -> CallFn:
+    """CallFn over the OpenAI Responses API (needs ``OPENAI_API_KEY``).
+
+    The cross-vendor audit judge runs through this (SPEC amendment 5: the
+    primary roles are all Anthropic by owner decision, so a second vendor
+    re-judges the 100-pair audit sample to bound same-family bias).
+    """
+    client: Any = None
+
+    def call(model_id: str, prompt: str) -> str:
+        nonlocal client
+        if client is None:
+            import openai as openai_sdk
+
+            client = openai_sdk.OpenAI()
+        response = client.responses.create(
+            model=model_id, input=prompt, max_output_tokens=max_tokens
+        )
+        if meter is not None and response.usage is not None:
+            meter.add(response.usage.input_tokens, response.usage.output_tokens)
+        return str(response.output_text)
 
     return call

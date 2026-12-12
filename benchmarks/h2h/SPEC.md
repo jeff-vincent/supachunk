@@ -354,11 +354,15 @@ What this gate can conclude: whether supachunk's token savings and provenance co
    in the results, and writes a completion tag (`h2h-ran-<rev>`) so deleting
    the gitignored results directory cannot re-arm the run.
 5. **Judge (review item 4).** Judge default is `claude-sonnet-5-5` (newer and
-   stronger than the generator `claude-haiku-5-5`). All roles are Anthropic
-   by owner decision — a same-family deviation from section 9; the recorded
-   mitigation is a cross-vendor judge over the 100-pair audit sample, pending
-   a second provider key. Unparseable judge replies are retried once and
-   otherwise scored incorrect with their rate reported.
+   stronger than the generator `claude-haiku-5-5`). All primary roles are
+   Anthropic by owner decision — a same-family deviation from section 9; the
+   mitigation is a **cross-vendor judge over the 100-pair audit sample**,
+   wired 2026-12-12: `gpt-5.4-mini-2026-03-17` (pinned snapshot, verified
+   against the OpenAI models API and smoke-tested) re-judges the audit rows
+   through the identical prompt and rules; agreement and kappa against the
+   primary judge are reported beside the human-audit kappa. Unparseable judge
+   replies are retried once and otherwise scored incorrect with their rate
+   reported.
 6. **MDE honesty (review).** The minimum-detectable-effect simulation accepts
    a document design effect (cluster size, ICC); the pre-run print uses the
    real per-corpus clustering. The C3 straddle test (37 queries over 22

@@ -35,6 +35,9 @@ from h2h.llm import CachedLLM
 H2H_ROOT = Path(__file__).resolve().parent.parent
 GENERATOR_MODEL = os.environ.get("H2H_GENERATOR_MODEL", "claude-haiku-5-5")
 JUDGE_MODEL = os.environ.get("H2H_JUDGE_MODEL", "claude-sonnet-5-5")
+#: Cross-vendor audit judge (SPEC amendment 5): re-judges the audit sample to
+#: bound same-family bias. Pinned OpenAI snapshot, verified via the models API.
+AUDIT_JUDGE_MODEL = os.environ.get("H2H_AUDIT_JUDGE_MODEL", "gpt-5.4-mini-2026-03-17")
 NOT_FOUND = "not found"
 
 
@@ -181,3 +184,46 @@ def cohens_kappa(judge: Sequence[bool], human: Sequence[bool]) -> float:
     if expected == 1.0:
         return 1.0
     return (agree - expected) / (1 - expected)
+
+
+def cross_vendor_audit(
+    llm: CachedLLM,
+    audit_rows: Sequence[dict[str, Any]],
+    *,
+    model: str = AUDIT_JUDGE_MODEL,
+) -> dict[str, Any]:
+    """Re-judge the blind audit sample with a second-vendor judge (SPEC
+    amendment 5: all primary roles are Anthropic by owner decision, so a
+    cross-vendor judge bounds same-family bias on the audit sample).
+
+    ``llm`` must wrap a cross-vendor CallFn (``openai_call``); the judge
+    prompt, the 'not found' rule and the unparseable handling are identical
+    to the primary judge. Returns per-row verdicts, agreement and kappa
+    against the primary judge's labels carried in the audit rows.
+    """
+    verdicts: list[dict[str, Any]] = []
+    for row in audit_rows:
+        judgement = judge_answer(
+            llm, row["question"], row["gold_answer"], row["candidate"], model=model
+        )
+        verdicts.append(
+            {
+                "audit_id": row["audit_id"],
+                "cross_correct": judgement.correct,
+                "primary_correct": row["judge_correct"],
+                "judged_by": judgement.judged_by,
+                "reason": judgement.reason,
+            }
+        )
+    primary = [bool(v["primary_correct"]) for v in verdicts]
+    cross = [bool(v["cross_correct"]) for v in verdicts]
+    agreement = sum(1 for a, b in zip(primary, cross, strict=True) if a == b) / len(verdicts)
+    unparseable = sum(1 for v in verdicts if v["judged_by"] == "unparseable")
+    return {
+        "model": model,
+        "n": len(verdicts),
+        "agreement": agreement,
+        "kappa_vs_primary": cohens_kappa(cross, primary),
+        "unparseable": unparseable,
+        "verdicts": verdicts,
+    }

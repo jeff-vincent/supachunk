@@ -86,6 +86,7 @@ h2h = [
   "transformers==5.27.0",
   "sentence-transformers==6.3.0",
   "anthropic==2.20.0",
+  "openai==3.68.0",
   "types-pyyaml==6.0.12.20261206",
 ]
 

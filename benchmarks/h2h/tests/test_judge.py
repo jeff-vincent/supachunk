@@ -14,6 +14,7 @@ from h2h.judge import (
     JUDGE_MODEL,
     Judgement,
     cohens_kappa,
+    cross_vendor_audit,
     generate_answer,
     judge_answer,
     plan_calls,
@@ -126,6 +127,66 @@ def test_cohens_kappa_known_answers() -> None:
     )
     with pytest.raises(ValueError):
         cohens_kappa([True], [True, False])
+
+
+def test_cross_vendor_audit_rejudges_blind_sample(tmp_path: Path) -> None:
+    # The cross-vendor judge disagrees on one of four rows; 'not found' is
+    # still judged by rule without a call.
+    audit_rows = [
+        {
+            "audit_id": 0,
+            "question": "q0",
+            "gold_answer": "g",
+            "candidate": "right answer",
+            "judge_correct": True,
+        },
+        {
+            "audit_id": 1,
+            "question": "q1",
+            "gold_answer": "g",
+            "candidate": "wrong answer",
+            "judge_correct": False,
+        },
+        {
+            "audit_id": 2,
+            "question": "q2",
+            "gold_answer": "g",
+            "candidate": "disputed answer",
+            "judge_correct": True,
+        },
+        {
+            "audit_id": 3,
+            "question": "q3",
+            "gold_answer": "g",
+            "candidate": "not found",
+            "judge_correct": False,
+        },
+    ]
+
+    def cross(model: str, prompt: str) -> str:
+        assert model == "cross-model"
+        verdict = "incorrect" if "disputed" in prompt or "wrong" in prompt else "correct"
+        return json.dumps({"verdict": verdict, "reason": "x"})
+
+    calls: list[str] = []
+
+    def counting(model: str, prompt: str) -> str:
+        calls.append(prompt)
+        return cross(model, prompt)
+
+    report = cross_vendor_audit(
+        CachedLLM(counting, cache_path=tmp_path / "x.sqlite"), audit_rows, model="cross-model"
+    )
+    assert report["n"] == 4 and len(calls) == 3  # 'not found' spent no call
+    assert report["agreement"] == pytest.approx(0.75)  # one disagreement (audit_id 2)
+    assert report["unparseable"] == 0
+    assert report["verdicts"][2] == {
+        "audit_id": 2,
+        "cross_correct": False,
+        "primary_correct": True,
+        "judged_by": "cross-model",
+        "reason": "x",
+    }
 
 
 def test_usd_spend_cap_aborts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
