@@ -35,9 +35,19 @@ GRID_SAMPLE_SEED = 7
 FROZEN_PATH = H2H_ROOT / "configs" / "frozen_configs.json"
 
 
+#: sc-family variants share sc.yaml; ``expand_to_budget`` is the variant's
+#: *identity* (sc+expand = always true), so it is pinned per variant rather
+#: than tuned — otherwise sc's winner could silently become sc+expand.
+SC_FAMILY_EXPAND: dict[str, bool] = {"sc": False, "sc+expand": True, "sc-sent": False}
+
+
 def load_arm_config(arm_id: str) -> dict[str, Any]:
-    path = H2H_ROOT / "configs" / "arms" / f"{arm_id}.yaml"
+    base = "sc" if arm_id in SC_FAMILY_EXPAND else arm_id
+    path = H2H_ROOT / "configs" / "arms" / f"{base}.yaml"
     loaded: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if arm_id in SC_FAMILY_EXPAND:
+        loaded.setdefault("grid", {}).pop("expand_to_budget", None)
+        loaded.setdefault("defaults", {})["expand_to_budget"] = SC_FAMILY_EXPAND[arm_id]
     return loaded
 
 

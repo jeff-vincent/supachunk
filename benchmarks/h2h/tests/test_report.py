@@ -67,13 +67,16 @@ def test_go_narrow_when_c5_fails() -> None:
 
 def test_c5_audit_gate_blocks_the_claim() -> None:
     # Pre-registered (amendment 14): accuracy alone cannot carry C5 when the
-    # judge audit gates failed or are missing.
-    for audit in (False, None):
-        data = inputs(c5_audit_ok=audit)
-        claims = evaluate_claims(data)
-        assert claims["C5"].holds is False
-        assert "audit gates" in claims["C5"].wording
+    # judge audit gates failed. A *pending* audit (amendment 17) is holds=None:
+    # it cannot support GO, and it is not a failed gate toward NO-GO.
+    failed = evaluate_claims(inputs(c5_audit_ok=False))
+    assert failed["C5"].holds is False
+    assert "audit gates" in failed["C5"].wording
+    pending = evaluate_claims(inputs(c5_audit_ok=None))
+    assert pending["C5"].holds is None
+    assert "PENDING" in pending["C5"].wording
     assert decide_verdict(evaluate_claims(inputs(c5_audit_ok=False)), inputs()) == "GO-NARROW"
+    assert decide_verdict(evaluate_claims(inputs(c5_audit_ok=None)), inputs()) == "GO-NARROW"
 
 
 def test_no_go_when_c1_c2_c5_all_fail() -> None:

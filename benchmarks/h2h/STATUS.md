@@ -1,9 +1,29 @@
 # H2H gate — status (handoff record)
 
-Updated: 2026-12-12 10:15 PT (r1.1 review fixes applied). Branch: `h2h-gate`
-(all work pushed; CI green including the `h2h-harness` job). Read `SPEC.md`
-(now with the **Amendments r1.1** section) + `prep/SPEC_ADDENDUM.md` for the
-contract; this file records exactly where execution stands.
+Updated: 2026-12-12 (r1 run execution started; amendments r1.1–r1.3 recorded).
+Branch: `h2h-gate`. Read `SPEC.md` (Amendments r1.1/r1.2/r1.3) +
+`prep/SPEC_ADDENDUM.md` for the contract; this file records exactly where
+execution stands.
+
+## r1 run execution (current)
+
+- **Gold sealed** (P3): 511 TEST items `reviewed=true` under the owner's
+  review waiver (SPEC amendment 15); 191 RESERVE items sealed unreviewed
+  (incl. 36 straddles); `gold/SEALED.json` covers 14 files.
+- **Tuning** (P2): `run.py tune` — uniform min(24,|grid|) search per arm on
+  the three DEV corpora (99 queries); writes `configs/frozen_configs.json`
+  + `results/tune_report.json` (trajectory/coverage/still_rising per arm).
+  sc-family identity pinning per amendment 18.
+- **Docling pre-parse batch**: 106 PDFs (22 in-house + 84 FinanceBench)
+  through the M6 loader + dldoc cache; log at
+  `benchmarks/data/docling_batch.log`. Hours of CPU; runs concurrently with
+  tuning.
+- **E5**: second pass over the sealed run's contexts (amendment 16);
+  C5 PENDING until the owner labels `results/test_<rev>/audit_sample.json`
+  (amendment 17).
+- Remaining order: tune finishes → `freeze-inputs` → commit + tag
+  `h2h-prereg-r1` → `test --revision r1` (guarded) → `e5 --revision r1` →
+  owner audit labels → final report.
 
 ## r1.1 pre-freeze review — fix status
 
@@ -45,69 +65,56 @@ meaningful either way.
 
 | Phase | State |
 |---|---|
-| P0 build (T0–T13) | **Done.** 258 tests green; mypy `--strict` clean; CI job green. Exceptions: the E4 reranker and E7 scale/latency runners are not yet built (descriptive experiments, non-blocking for the verdict). |
-| P1 DEV exploration | Open (dry-run machinery proven; see below). |
-| P2 tune | Ready, not run (grids declared, ≤24-config sampler tested). |
-| P3 freeze + seal | **Blocked on Jeff's gold review.** |
-| P4 sealed TEST run | Guarded (`run.py test` refuses untagged/unsealed/re-runs; tested). |
-| E5 accuracy gate | Pipeline built; spend needs Jeff's `plan` sign-off. |
+| P0 build (T0–T13) | **Done.** Tests green; mypy `--strict` clean; CI job green. Exceptions: the E4 reranker and E7 scale/latency runners are not yet built (descriptive experiments, non-blocking for the verdict). |
+| P1 DEV exploration | **Done** (dry-run machinery proven end-to-end incl. claims/verdict wiring). |
+| P2 tune | **Running** (`run.py tune`; all 9 arms, uniform budget). |
+| P3 freeze + seal | Gold **sealed** under the owner's review waiver (amendment 15); inputs manifest + tag pending tune completion. |
+| P4 sealed TEST run | Guarded (`run.py test` refuses untagged/unsealed/re-runs; tested). Runs after P3 tag + Docling batch. |
+| E5 accuracy gate | Built (`run.py e5`, second-pass; amendment 16); C5 PENDING until owner audit (amendment 17). |
 
-## The critical path: gold review (Jeff, ~511 items)
+## The critical path: owner audit labels
 
-From `benchmarks/h2h/`, resumable in any number of sittings — decisions
-persist in `*.decisions.jsonl` next to each draft file:
-
-```bash
-python -m h2h.gold_review gold/test-prose-a.draft.jsonl    gold/test-prose-a.jsonl     # 213 (k8s)
-python -m h2h.gold_review gold/test-prose-b.draft.jsonl    gold/test-prose-b.jsonl     # 218 (Rust Book)
-python -m h2h.gold_review gold/test-pdf-inhouse.draft.jsonl gold/test-pdf-inhouse.jsonl # 80 (37 straddles)
-```
-
-- Drafted by `claude-haiku-5-5` (~570 calls, cached in
-  `results/llm_cache.sqlite`); every draft passes the validators (verbatim
-  folded evidence / page-anchored for PDFs, 6-gram leakage, ≤25-word
-  answers); rejects with reasons sit beside each draft file.
-- `test-pdf-public` = FinanceBench's own 150 questions: external gold,
-  mapped by `h2h.corpora.financebench.to_gold` at run time, no review.
-- After review: `python -c "from h2h.gold import seal_gold; from pathlib import Path; seal_gold(Path('gold'))"`
-  — gold is immutable from then on.
+Per-item gold review was waived for r1 (SPEC amendment 15). The remaining
+owner action is labeling the blind audit sample after E5:
+`results/test_r1/audit_sample.json` (100 pairs; C5 stays PENDING until then).
 
 ## Then, in order
 
-1. **P2 tuning** (no LLM spend; embeddings cached): per-arm grids from
-   `configs/arms/*.yaml` on DEV (dev-fastapi n=55, dev-starlette n=26,
-   dev-pdf n=18) via `h2h/tune.py`; winner per arm →
-   `configs/frozen_configs.json` (sha-stamped). Watch: untuned defaults put
-   the sc family at 256-token chunks (tight-budget collapse) and lc-parent
-   at 2000-token parents (empty contexts) — both have in-grid remedies
-   (`chunk_tokens`, `truncate` packer, `parent_tokens: 1024`).
-2. **P3 freeze**: commit `protocol.yaml` + frozen configs + `gold/SEALED.json`
-   + lockfile; tag `h2h-prereg-r1`. Jeff reviews `docs/arm_fidelity.md`
-   deviations before the tag (SPEC 12.3).
+1. **P2 tuning** — `python -m h2h.run tune` (no LLM spend; embeddings
+   cached): uniform search over `configs/arms/*.yaml` grids on DEV
+   (dev-fastapi n=55, dev-starlette n=26, dev-pdf n=18); winners →
+   `configs/frozen_configs.json` (sha-stamped), trajectories →
+   `results/tune_report.json`. Watch: untuned defaults put the sc family at
+   256-token chunks (tight-budget collapse) and lc-parent at 2000-token
+   parents (empty contexts) — both have in-grid remedies.
+2. **P3 freeze**: `python -m h2h.run freeze-inputs`; commit `protocol.yaml`
+   + frozen configs + `gold/SEALED.json` + `configs/inputs_manifest.json`;
+   tag `h2h-prereg-r1` at a clean HEAD.
 3. **Docling pre-parse batch** (operational, start early — it is hours of
    CPU): the 22 in-house PDFs include `PEPSICO_2016_10K` at **527 pages**;
    `sc` and `docling-hybrid` need `DoclingDocument` parses at run time.
    Caches: `<pdf>.parsed.pkl` (M6 loader) and `<pdf>.dldoc.json`
    (docling-hybrid arm), written next to the PDFs under `benchmarks/data/`.
-4. **P4**: `python benchmarks/h2h/h2h/run.py test --revision r1` (the guard
-   enforces tag/seal/one-run). The E1/E2 orchestration calls
-   `h2h.experiments.run_flows` per corpus set; wiring the corpora/claims
-   into `cmd_test` is the one remaining assembly step (~an hour of work,
-   deliberately left until the sealed inputs exist).
-5. **E5**: `plan` prints exact new-call counts from the cache before any
-   spend (rough ceiling ~13k calls: 9 arms × budgets × ~650 test queries);
-   generator `claude-haiku-5-5`, judge `claude-sonnet-4-6`
-   (`H2H_GENERATOR_MODEL`/`H2H_JUDGE_MODEL`); caps `H2H_MAX_LLM_CALLS`,
-   `H2H_MAX_LLM_USD` (+ `H2H_USD_PER_MTOK_IN/_OUT`). Then 100-pair blind
-   audit → Cohen's kappa ≥ 0.7 or judge-prompt revision on DEV.
+4. **P4**: `python -m h2h.run test --revision r1` (the guard enforces
+   tag==HEAD/clean tree/seal/inputs manifest/one-run). Runs records →
+   claims → verdict → `REPORT_r1.md` in one pass and writes the completion
+   tag `h2h-ran-r1`.
+5. **E5**: `python -m h2h.run e5 --revision r1` (second pass over the sealed
+   run's contexts; amendment 16): generator `claude-haiku-5-5`, judge
+   `claude-sonnet-5-5`, cross-vendor audit `gpt-5.4-mini-2026-03-17`; caps
+   `H2H_MAX_LLM_CALLS`, `H2H_MAX_LLM_USD` (+ `H2H_USD_PER_MTOK_IN/_OUT`).
+   Re-renders the report with C5 (PENDING until the owner labels
+   `audit_sample.json`; kappa gates per amendment 14).
 6. **Report**: `report.py` computes claims C1–C5 and the verdict
    mechanically; prose may not exceed the generated wording.
 
 ## Environment / operational facts
 
-- **API key**: `~/.config/supachunk-h2h.env` (`ANTHROPIC_API_KEY=...`,
-  chmod 600); load with `set -a && source ~/.config/supachunk-h2h.env && set +a`.
-  The key was once echoed into a session log — **rotation recommended**.
+- **API keys**: `~/.config/supachunk-h2h.env` (`ANTHROPIC_API_KEY=...`,
+  `OPENAI_API_KEY=...`, chmod 600); load with
+  `set -a && source ~/.config/supachunk-h2h.env && set +a`.
+  The Anthropic key was rotated 2026-12-12 after being echoed into a
+  session log.
 - **Caches** (all under `benchmarks/h2h/results/`, gitignored):
   `llm_cache.sqlite` (draft completions — re-drafting is free),
   `embed_cache.sqlite` (voyage-4-nano vectors), `env.json`, `dev_dryrun/`.

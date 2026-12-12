@@ -134,12 +134,24 @@ def evaluate_claims(inputs: ClaimInputs) -> dict[str, ClaimResult]:
 
     if inputs.c5_accuracy is None or inputs.c5_tokens_per_correct_lower is None:
         results["C5"] = ClaimResult("C5", None, "not evaluated")
-    else:
-        audit_ok = inputs.c5_audit_ok is True
-        holds = (
-            inputs.c5_accuracy.non_inferior(m) and inputs.c5_tokens_per_correct_lower and audit_ok
+    elif inputs.c5_audit_ok is None:
+        # Accuracy measured but the audit gates have not run (the human audit
+        # is pending): C5 is not held, but it must not count as *failed* for
+        # the NO-GO triple — a missing audit is not evidence of inferiority.
+        results["C5"] = ClaimResult(
+            "C5",
+            None,
+            f"accuracy {inputs.c5_accuracy.wording(alpha=a, ni_margin=m)}; "
+            f"tokens-per-correct lower: {inputs.c5_tokens_per_correct_lower}; "
+            "judge audit gates PENDING (human audit not yet performed)",
         )
-        audit_note = {True: "passed", False: "FAILED", None: "missing"}[inputs.c5_audit_ok]
+    else:
+        holds = (
+            inputs.c5_accuracy.non_inferior(m)
+            and inputs.c5_tokens_per_correct_lower
+            and inputs.c5_audit_ok
+        )
+        audit_note = "passed" if inputs.c5_audit_ok else "FAILED"
         results["C5"] = ClaimResult(
             "C5",
             holds,

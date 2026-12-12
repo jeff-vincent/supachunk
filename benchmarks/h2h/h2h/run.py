@@ -378,6 +378,132 @@ def cmd_dev_dry_run(num_docs: int | None, num_queries: int | None, budgets: list
     return 0
 
 
+def cmd_e5(revision: str) -> int:
+    """E5 accuracy gate as a second pass over the sealed run's own contexts;
+    appends judge artifacts and re-renders the report with C5 (amendment
+    r1.3 — containment records are untouched)."""
+    import os
+
+    from h2h.corpora.financebench import load_questions, to_gold
+    from h2h.e5 import run_e5
+    from h2h.gold import GoldItem, load_gold
+    from h2h.judge import plan_calls
+    from h2h.llm import CachedLLM, SpendMeter, anthropic_call, openai_call
+
+    out = H2H_ROOT / "results" / f"test_{revision}"
+    if not out.exists():
+        print(f"no results at {out}: run `test --revision {revision}` first")
+        return 1
+    gold: dict[str, GoldItem] = {}
+    for name in ("test-prose-a", "test-prose-b", "test-pdf-inhouse"):
+        for item in load_gold(H2H_ROOT / "gold" / f"{name}.jsonl"):
+            gold[item.id] = item
+    for raw in to_gold(load_questions(REPO_ROOT / "benchmarks" / "data" / "financebench")):
+        item = GoldItem.from_json(raw)
+        gold[item.id] = item
+
+    cache = H2H_ROOT / "results" / "llm_cache.sqlite"
+    meter = SpendMeter()
+    llm_generate = CachedLLM(anthropic_call(max_tokens=200, meter=meter), cache, meter=meter)
+    llm_judge = CachedLLM(anthropic_call(max_tokens=300, meter=meter), cache, meter=meter)
+    llm_cross = (
+        CachedLLM(openai_call(max_tokens=300), cache) if os.environ.get("OPENAI_API_KEY") else None
+    )
+    _ = plan_calls  # the cache-aware plan: every call below is cached/capped
+    results = run_e5(out, gold, llm_generate, llm_judge, llm_cross)
+    print(json.dumps({k: v for k, v in results.items() if k != "accuracy"}, indent=2, default=str))
+    print("accuracy:", json.dumps(results["accuracy"], indent=2))
+    verdict = _claims_and_report(out, revision)
+    print(f"report re-rendered with C5 -> {out}/REPORT_{revision}.md (verdict {verdict})")
+    print(f"LLM spend: {meter.input_tokens} in / {meter.output_tokens} out tokens")
+    return 0
+
+
+def _bench_gold(path: Path, corpus_id: str) -> list[Any]:
+    """BenchQuery-format jsonl (query/doc_id/required_phrases) -> GoldItems."""
+    from h2h.gold import Evidence, GoldItem
+
+    items: list[Any] = []
+    for i, line in enumerate(path.read_text(encoding="utf-8").splitlines()):
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        items.append(
+            GoldItem(
+                id=f"{corpus_id}-{i}",
+                corpus=corpus_id,
+                doc_id=row["doc_id"],
+                query=row["query"],
+                answer="",
+                evidence=[Evidence(doc_id=row["doc_id"], text=p) for p in row["required_phrases"]],
+                strata=["single"],
+                split="dev",
+                reviewed=True,
+            )
+        )
+    return items
+
+
+def cmd_tune(arms: list[str] | None) -> int:
+    """P2: uniform search (min(24, |grid|) evaluations, identical procedure)
+    per arm on the three DEV corpora; freeze the winners (SPEC 3.3, amendment
+    r1.1 item 5 / r1.2 item 5: same budget for every arm, with the best-so-far
+    trajectory, grid coverage and a still-rising flag in the tuning report)."""
+    import time
+
+    from h2h.arms import ARMS
+    from h2h.corpora.markdown import load_markdown_corpus
+    from h2h.corpora.pdf import load_pdf_corpus
+    from h2h.embed import CachedEmbedder, sentence_transformer_encode
+    from h2h.test_run import dev_group
+    from h2h.tune import freeze, tune_arm
+
+    bench = REPO_ROOT / "benchmarks"
+    fastapi = dev_group(None, None, [800])
+    corpora = [
+        fastapi.corpora[0],
+        load_markdown_corpus("dev-starlette", bench / "data" / "holdout"),
+        load_pdf_corpus("dev-pdf", bench / "data" / "pdf"),
+    ]
+    gold_by_corpus = {
+        "dev-fastapi": fastapi.gold,
+        "dev-starlette": _bench_gold(bench / "holdout_gold.jsonl", "dev-starlette"),
+        "dev-pdf": _bench_gold(bench / "pdf_gold.jsonl", "dev-pdf"),
+    }
+    n_gold = sum(len(v) for v in gold_by_corpus.values())
+    embedder = CachedEmbedder(
+        "MongoDB/voyage-4-nano",
+        sentence_transformer_encode("MongoDB/voyage-4-nano"),
+        cache_path=H2H_ROOT / "results" / "embed_cache.sqlite",
+    )
+    arm_ids = arms if arms else list(ARMS)
+    unknown = [a for a in arm_ids if a not in ARMS]
+    if unknown:
+        print(f"unknown arms: {unknown}")
+        return 1
+    selected: dict[str, dict[str, Any]] = {}
+    reports: list[dict[str, Any]] = []
+    print(f"tuning {len(arm_ids)} arms on {n_gold} DEV queries", flush=True)
+    for arm_id in arm_ids:
+        start = time.time()
+        report = tune_arm(arm_id, corpora, gold_by_corpus, embedder)
+        report["seconds"] = round(time.time() - start, 1)
+        selected[arm_id] = report["best"]["params"]
+        reports.append(report)
+        print(
+            f"{arm_id}: containment {report['best']['containment']:.3f} "
+            f"({report['evaluations']}/{report['grid_size']} configs, "
+            f"still_rising={report['still_rising']}, {report['seconds']}s)",
+            flush=True,
+        )
+    digest = freeze(selected)
+    out = H2H_ROOT / "results" / "tune_report.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"arms": reports}, indent=2, sort_keys=True) + "\n")
+    print(f"frozen_configs.json sha256={digest}; trajectories -> {out}")
+    return 0
+
+
 def cmd_financebench_dryrun(repo: str, max_docs: int | None) -> int:
     """T2 acceptance: counts + per-parser evidence reproducibility report."""
     from h2h.corpora.financebench import dry_run
@@ -415,6 +541,10 @@ def main(argv: list[str] | None = None) -> int:
         "freeze-inputs",
         help="hash every gitignored TEST input into configs/inputs_manifest.json (P3)",
     )
+    e5 = sub.add_parser("e5", help="E5 accuracy gate over the sealed run's contexts")
+    e5.add_argument("--revision", default="r1")
+    tune = sub.add_parser("tune", help="P2: uniform per-arm search on DEV; freeze winners")
+    tune.add_argument("--arms", nargs="+", default=None, help="subset of arms (default: all)")
     args = parser.parse_args(argv)
     if args.command == "env":
         return cmd_env()
@@ -432,6 +562,10 @@ def main(argv: list[str] | None = None) -> int:
         path = freeze_inputs()
         print(f"wrote {path} — commit it before tagging")
         return 0
+    if args.command == "e5":
+        return cmd_e5(args.revision)
+    if args.command == "tune":
+        return cmd_tune(args.arms)
     raise AssertionError(args.command)
 
 

@@ -353,7 +353,7 @@ def assemble_claims(
 
     # --- C5: judge results (present only after E5) ---
     if judge_results is not None:
-        inputs.c5_accuracy = judge_results.get("accuracy_comparison")
+        inputs.c5_accuracy = _rehydrate_comparison(judge_results.get("accuracy_comparison"))
         inputs.c5_tokens_per_correct_lower = judge_results.get("tokens_per_correct_lower")
         inputs.c5_audit_ok = judge_results.get("audit_ok")
 
@@ -382,6 +382,23 @@ def assemble_claims(
         inputs.domination[arm] = dominated
 
     return inputs, detail
+
+
+def _rehydrate_comparison(value: Any) -> Comparison | None:
+    """judge_results.json round-trips Comparison as a plain dict."""
+    if value is None or isinstance(value, Comparison):
+        return value
+    ci = value["ci"]
+    return Comparison(
+        ci=BootstrapCI(
+            point=ci["point"],
+            lo=ci["lo"],
+            hi=ci["hi"],
+            resamples=ci["resamples"],
+            p_two_sided=ci.get("p_two_sided"),
+        ),
+        holm_p=value["holm_p"],
+    )
 
 
 def _attribution_rates(rows: Mapping[str, QueryRecord]) -> dict[str, float]:

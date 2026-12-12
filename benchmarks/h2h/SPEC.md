@@ -413,3 +413,32 @@ What this gate can conclude: whether supachunk's token savings and provenance co
     the human-audit kappa >= 0.7 AND the cross-vendor-judge kappa >= 0.7 on
     the 100-pair audit sample; a failed or missing gate is named in the
     claim wording.
+
+## Amendments (r1.3, 2026-12-12 — run-execution decisions; recorded before the P3 tag)
+
+15. **Owner review-waiver for r1 TEST gold (deviation from 4.3).** The owner
+    directed the run to proceed without the per-item human review of the 511
+    TEST drafts. They are sealed `reviewed=true` with
+    `author="llm+validators (owner-waived per-item review, r1)"` so the
+    waiver is machine-readable in every record. All validator gates
+    (verbatim/page-anchored evidence, 6-gram leakage, answer length) still
+    hold for every item. Consequence: gold-quality risk is carried by r1 and
+    named in the report's threats section; a revision r2 must draw from the
+    sealed RESERVE under full per-item review.
+16. **E5 is a second pass over the sealed run's own contexts.** `run.py e5`
+    reads `contexts.jsonl` written by the sealed TEST run (budget 800, every
+    arm, plus the no-context contamination control), generates and judges
+    answers, writes the judge artifacts next to the run, and re-renders the
+    report with C5. Containment records are never touched; re-rendering
+    changes no C1–C4 numbers.
+17. **C5 scope and PENDING semantics.** The C5 comparison is the prose pool
+    under the C1 stratum weights; PDF accuracy is descriptive. Until the
+    human audit labels exist, C5 is reported as **PENDING** (`holds=None`):
+    it cannot support GO, and it does not count as a failed gate toward
+    NO-GO. The report names the pending state and amendment 14's kappa gates
+    apply unchanged once labels exist.
+18. **sc-family tuning identity.** The sc variants share `sc.yaml`;
+    `expand_to_budget` is each variant's identity (sc+expand = always true)
+    and is pinned per variant rather than tuned, so sc's tuned winner cannot
+    silently become sc+expand. The effective sc grid is therefore 162; the
+    uniform min(24, |grid|) evaluation budget (amendment 12) is unchanged.
