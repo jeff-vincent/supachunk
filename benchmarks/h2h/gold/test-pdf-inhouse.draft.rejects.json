@@ -1,0 +1,26 @@
+[
+  {
+    "candidate": "4e49dc751e",
+    "reason": "evidence[0]: query shares a 6-gram with the evidence"
+  },
+  {
+    "candidate": "1131fef4b1",
+    "reason": "evidence[0]: query shares a 6-gram with the evidence"
+  },
+  {
+    "candidate": "ef42a97793",
+    "reason": "straddle evidence not found verbatim (folded) as a page-47 prefix plus page-48 suffix"
+  },
+  {
+    "candidate": "a1f645a52a",
+    "reason": "straddle evidence not found verbatim (folded) as a page-7 prefix plus page-8 suffix"
+  },
+  {
+    "candidate": "0738acf932",
+    "reason": "straddle evidence not found verbatim (folded) as a page-7 prefix plus page-8 suffix"
+  },
+  {
+    "candidate": "caa63815fa",
+    "reason": "evidence not found verbatim (folded) on page 2"
+  }
+]

@@ -71,6 +71,7 @@ def draft_items(
     *,
     split: str = "test",
     max_repairs: int = 1,
+    page_texts: Mapping[str, list[str]] | None = None,
 ) -> tuple[list[GoldItem], list[dict[str, Any]]]:
     """Draft one item per candidate; returns (drafts, rejects-with-reasons).
 
@@ -78,6 +79,11 @@ def draft_items(
     answer length) gets ``max_repairs`` retries with the violation named.
     Evidence-level failures (not verbatim in the source) are not repairable
     by rephrasing and reject immediately.
+
+    ``page_texts`` switches to the PDF page-anchored validation
+    (``pdf_candidates.validate_pdf_evidence``): straddle evidence validates
+    as a page-p prefix plus page-p+1 suffix, and strata come from the
+    candidate (page anchors, not text offsets, carry the position).
     """
     drafts: list[GoldItem] = []
     rejects: list[dict[str, Any]] = []
@@ -94,8 +100,8 @@ def draft_items(
                 errors = [f"unparseable: {exc}"]
                 prompt = base_prompt + REPAIR_SUFFIX.format(reason="reply was not a JSON object")
                 continue
-            item = _build_item(candidate, query, answer, doc_texts, split)
-            errors = validate_item(item, doc_texts)
+            item = _build_item(candidate, query, answer, doc_texts, split, page_texts)
+            errors = _validate(item, candidate, doc_texts, page_texts)
             if not errors:
                 break
             if any("not found verbatim" in e or "unknown doc_id" in e for e in errors):
@@ -108,15 +114,51 @@ def draft_items(
     return drafts, rejects
 
 
+def _validate(
+    item: GoldItem,
+    candidate: Mapping[str, Any],
+    doc_texts: Mapping[str, str],
+    page_texts: Mapping[str, list[str]] | None,
+) -> list[str]:
+    if page_texts is None:
+        return validate_item(item, doc_texts)
+    from h2h.pdf_candidates import validate_pdf_evidence
+
+    # Query/answer rules still apply; evidence location uses page anchors.
+    surrogate_docs = {item.doc_id: item.evidence[0].text}  # satisfies the verbatim check
+    errors = validate_item(item, surrogate_docs)
+    pages = page_texts.get(item.doc_id)
+    if pages is None:
+        errors.append(f"evidence[0]: unknown doc_id {item.doc_id!r} (no page texts)")
+    else:
+        errors.extend(
+            validate_pdf_evidence(item.evidence[0].text, candidate.get("pages", []), pages)
+        )
+    return errors
+
+
 def _build_item(
     candidate: Mapping[str, Any],
     query: str,
     answer: str,
     doc_texts: Mapping[str, str],
     split: str,
+    page_texts: Mapping[str, list[str]] | None = None,
 ) -> GoldItem:
     evidence_text = candidate["evidence"]
     pages = candidate.get("pages")
+    if page_texts is not None:
+        # PDF mode: page anchors carry the position; candidate strata stand.
+        strata = list(candidate.get("strata", []))
+        if candidate.get("distractor_value_hints") and "distractor" not in strata:
+            strata.append("distractor")
+    else:
+        strata = tag_strata(
+            evidence_text,
+            doc_texts.get(candidate["doc_id"], ""),
+            evidence_pages=pages,
+            distractor_values=candidate.get("distractor_value_hints", []),
+        )
     return GoldItem(
         id=f"{candidate['corpus']}-{candidate['id']}",
         corpus=candidate["corpus"],
@@ -130,12 +172,7 @@ def _build_item(
                 page=pages[0] if pages else None,
             )
         ],
-        strata=tag_strata(
-            evidence_text,
-            doc_texts.get(candidate["doc_id"], ""),
-            evidence_pages=pages,
-            distractor_values=candidate.get("distractor_value_hints", []),
-        ),
+        strata=strata,
         distractor_values=list(candidate.get("distractor_value_hints", [])),
         split=split,
         author="llm+human",
@@ -170,19 +207,35 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="h2h.gold_draft", description=__doc__)
     parser.add_argument("candidates", help="prep gold_candidates_*.jsonl")
     parser.add_argument("output", help="draft gold jsonl (reviewed: false)")
-    parser.add_argument("--corpus-root", required=True, help="normalized corpus (jsonl or dir)")
+    parser.add_argument("--corpus-root", default=None, help="normalized corpus (jsonl or dir)")
+    parser.add_argument(
+        "--pdf-pages",
+        default=None,
+        help="page_texts.jsonl (h2h.pdf_candidates): page-anchored PDF validation",
+    )
     parser.add_argument("--model", default=DEFAULT_DRAFT_MODEL)
     parser.add_argument("--split", default="test", choices=["dev", "test", "reserve"])
     parser.add_argument("--limit", type=int, default=None, help="draft only the first N")
     args = parser.parse_args(argv)
+    if (args.corpus_root is None) == (args.pdf_pages is None):
+        parser.error("exactly one of --corpus-root or --pdf-pages is required")
 
     from h2h.gold import save_gold
     from h2h.llm import anthropic_call
 
     candidates = _load_candidates(Path(args.candidates))[: args.limit]
-    doc_texts = _load_corpus_texts(Path(args.corpus_root))
+    page_texts = None
+    doc_texts: dict[str, str] = {}
+    if args.pdf_pages is not None:
+        from h2h.pdf_candidates import load_page_texts
+
+        page_texts = load_page_texts(Path(args.pdf_pages))
+    else:
+        doc_texts = _load_corpus_texts(Path(args.corpus_root))
     llm = CachedLLM(anthropic_call(), cache_path=H2H_ROOT / "results" / "llm_cache.sqlite")
-    drafts, rejects = draft_items(candidates, llm, args.model, doc_texts, split=args.split)
+    drafts, rejects = draft_items(
+        candidates, llm, args.model, doc_texts, split=args.split, page_texts=page_texts
+    )
     save_gold(Path(args.output), drafts)
     rejects_path = Path(args.output).with_suffix(".rejects.json")
     rejects_path.write_text(json.dumps(rejects, indent=2) + "\n", encoding="utf-8")
