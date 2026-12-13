@@ -455,3 +455,17 @@ What this gate can conclude: whether supachunk's token savings and provenance co
     (byte-derived from the frozen jsonl, idempotent, change-only writes) and
     set it as `source_path`. The `h2h-prereg-r1` tag was re-pointed to the
     fix commit; the superseded sha is recorded here for the audit trail.
+20. **Aborted second start of the sealed run (MPS out-of-memory; embedder
+    robustness fix, tag re-pointed).** The second start (tag commit
+    `5c40e75`) completed both prose groups, then crashed with an MPS GPU
+    out-of-memory while embedding the PDF corpora (long 10-K passages at
+    batch 16). **No PDF records, claims, judgements or reports were
+    produced.** Fix: the encoder now halves its batch size on OOM (floor 1,
+    MPS cache cleared between retries; start size `H2H_EMBED_BATCH`, default
+    16). Every vector computed before the crash persists in the shared
+    embed cache keyed by (model, role, sha256(text)), so the restarted run
+    reuses them and the prose groups reproduce from identical vectors.
+    Caveat recorded: batch size can in principle perturb float accumulation
+    for *newly* embedded texts at ~1e-7; no metric thresholds are near that
+    scale. The `h2h-prereg-r1` tag was re-pointed to the fix commit; the
+    superseded sha is recorded here for the audit trail.

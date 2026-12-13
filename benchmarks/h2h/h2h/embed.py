@@ -102,21 +102,43 @@ def sentence_transformer_encode(model_id: str) -> EncodeFn:
     Maps the harness roles onto the model's own prompt profile the same way
     the existing benchmarks do (``prompt_name`` "document"/"query" when the
     model defines them), so H2H vectors match the M6 runs.
+
+    Out-of-memory robustness (amendment 20): long PDF passages at batch 16
+    exhausted MPS GPU memory hours into the sealed run. On an OOM the batch
+    size is halved (floor 1) and the MPS cache is cleared before retrying;
+    the starting batch size is ``H2H_EMBED_BATCH`` (default 16).
     """
+    import os
+
     model = None
     role_to_prompt = {"passage": "document", "query": "query"}
+    batch_size = max(1, int(os.environ.get("H2H_EMBED_BATCH", "16")))
 
     def encode(texts: Sequence[str], role: str) -> list[list[float]]:
-        nonlocal model
+        nonlocal model, batch_size
         if model is None:
             from sentence_transformers import SentenceTransformer
 
             model = SentenceTransformer(model_id, trust_remote_code=True)
         prompts = getattr(model, "prompts", None) or {}
         prompt_name = role_to_prompt[role] if role_to_prompt[role] in prompts else None
-        vectors = model.encode(
-            list(texts), prompt_name=prompt_name, normalize_embeddings=True, batch_size=16
-        )
+        while True:
+            try:
+                vectors = model.encode(
+                    list(texts),
+                    prompt_name=prompt_name,
+                    normalize_embeddings=True,
+                    batch_size=batch_size,
+                )
+                break
+            except RuntimeError as exc:  # torch.OutOfMemoryError subclasses RuntimeError
+                if "memory" not in str(exc).lower() or batch_size <= 1:
+                    raise
+                batch_size = max(1, batch_size // 2)
+                import torch
+
+                if torch.backends.mps.is_available():
+                    torch.mps.empty_cache()
         return [list(map(float, v)) for v in vectors]
 
     return encode
