@@ -169,19 +169,32 @@ def prose_group_from_normalized(
 ) -> CorpusGroup:
     """TEST prose corpus: every arm ingests the *normalized* docs (shared
     corpus preparation; A=B for markdown and the gold evidence is verbatim in
-    this text, unlike raw markdown with link/shortcode syntax)."""
+    this text, unlike raw markdown with link/shortcode syntax).
+
+    Each doc is also materialized to disk (derived from the hash-pinned
+    normalized jsonl, idempotent) because docling-hybrid parses
+    ``source_path`` itself — without a file it cannot join the prose pool
+    (amendment 19)."""
     real_corpus = bench_module("real_corpus")
+    materialized_root = normalized_docs.parent / "materialized" / corpus_id
     docs = []
     for line in normalized_docs.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         row = json.loads(line)
         bench_doc = real_corpus.parse_markdown(row["doc_id"], row["text"])
+        source_path = materialized_root / f"{row['doc_id']}.md"
+        source_path.parent.mkdir(parents=True, exist_ok=True)
+        # Write only on change: a rewrite would bump mtime and invalidate the
+        # docling-hybrid .dldoc.json cache for no reason.
+        if not source_path.exists() or source_path.read_text(encoding="utf-8") != row["text"]:
+            source_path.write_text(row["text"], encoding="utf-8")
         docs.append(
             PreparedDoc(
                 doc_id=row["doc_id"],
                 raw_text=row["text"],
                 items=tuple(bench_doc.items),
+                source_path=source_path,
             )
         )
     gold = [g for g in load_gold(gold_file) if g.reviewed]

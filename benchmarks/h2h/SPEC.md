@@ -442,3 +442,16 @@ What this gate can conclude: whether supachunk's token savings and provenance co
     and is pinned per variant rather than tuned, so sc's tuned winner cannot
     silently become sc+expand. The effective sc grid is therefore 162; the
     uniform min(24, |grid|) evaluation budget (amendment 12) is unchanged.
+19. **Aborted first start of the sealed run (orchestration fix, tag
+    re-pointed).** The first start of `test --revision r1` (under tag commit
+    `6d234bb`) crashed while *building* the test-prose-a indexes:
+    docling-hybrid parses `PreparedDoc.source_path` itself, and the TEST
+    prose docs — constructed from the hash-pinned normalized jsonl — carried
+    no source file (the DEV dry-run masked this because DEV docs are real
+    `.md` files on disk). **No records, claims, judgements or reports were
+    produced** (`results/test_r1/` was never created; no completion tag), so
+    no TEST outcome was observed. Fix: materialize each normalized prose doc
+    to `benchmarks/data/prose_prep/materialized/<corpus>/<doc_id>.md`
+    (byte-derived from the frozen jsonl, idempotent, change-only writes) and
+    set it as `source_path`. The `h2h-prereg-r1` tag was re-pointed to the
+    fix commit; the superseded sha is recorded here for the audit trail.
