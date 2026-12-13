@@ -5,7 +5,32 @@ Branch: `h2h-gate`. Read `SPEC.md` (Amendments r1.1/r1.2/r1.3) +
 `prep/SPEC_ADDENDUM.md` for the contract; this file records exactly where
 execution stands.
 
-## r1 run execution (current)
+## r1 run execution (complete — verdict INCONCLUSIVE, C5 pending owner audit)
+
+- **Sealed run done** 2026-12-13 (tag `h2h-ran-r1` at `2cc5e02`, ~13 h wall
+  clock; two aborted starts recorded in amendments 19–20, no results were
+  produced by either). Report: `results/test_r1/REPORT_r1.md`.
+- **Claims**: C1 FAILS (containment non-inferior — sc −4.5 pp vs li-window,
+  CI [−7.7, −1.5], inside the 8 pp margin — but tokens 83% of best
+  competitor vs the ≤80% gate); C2 FAILS (curve area 2.58 vs li-window 3.36,
+  median 3.18 — the @800-tuned 128-token chunks collapse at 120/240);
+  C3 FAILS-inconclusive (n=80/37, underpowered as forecast); **C4 HOLDS**;
+  C5 accuracy non-inferior + tokens-per-correct lower, cross-vendor kappa
+  0.957 (gate passed), **human audit PENDING**.
+- **E5**: 6,610 judgements, unparseable 0.18%, no-context control 0.0
+  (no contamination). Accuracy @800: li-window .759, sc-sent .725,
+  neighbor .723, sc .713, li-automerge .702, lc-parent .256.
+- **Standing findings**: sc's stitching wins straddles vs text-splitting
+  arms (.486 vs li-automerge .027 on PDF) but docling-hybrid matches it
+  (.514); li-window is the strongest prose competitor; tuned naive ties sc
+  on weighted prose containment.
+- **Owner action**: label `results/test_r1/audit_sample.json` (100 pairs),
+  then re-run `python -m h2h.run e5 --revision r1` to re-render — C5
+  resolves and the verdict may change from INCONCLUSIVE.
+- **r2 path** (if wanted): RESERVE gold under full review, new tag; obvious
+  candidate fix — tune per budget, not @800 only (amendment candidate).
+
+## r1 run execution (as-run record)
 
 - **Gold sealed** (P3): 511 TEST items `reviewed=true` under the owner's
   review waiver (SPEC amendment 15); 191 RESERVE items sealed unreviewed
